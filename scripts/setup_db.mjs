@@ -218,6 +218,73 @@ async function main() {
   await sql`ALTER TABLE alert_sent_days ADD COLUMN IF NOT EXISTS note text NOT NULL DEFAULT ''`;
   console.log("✔ Table `alert_sent_days` is ready.");
 
+  // Keep in sync with ensureReviewTables() in lib/cv-reviews.ts.
+  // Privacy note: cv_bytes and review_images.image_bytes are private (admin-only)
+  // and purged 30 days after status becomes 'sent'.
+  await sql`
+    CREATE TABLE IF NOT EXISTS reviews (
+      id                 text PRIMARY KEY,
+      name               text NOT NULL,
+      email              text NOT NULL,
+      role_wanted        text NOT NULL,
+      location           text NOT NULL,
+      instagram_handle   text NOT NULL DEFAULT '',
+      no_instagram       boolean NOT NULL DEFAULT false,
+      tier               text NOT NULL DEFAULT 'full',
+      question           text NOT NULL DEFAULT '',
+      status             text NOT NULL DEFAULT 'new',
+      cv_filename        text,
+      cv_mime            text,
+      cv_size            integer,
+      cv_bytes           bytea,
+      rating_cv_layout   text,
+      rating_experience  text,
+      rating_profile     text,
+      rating_photography text,
+      rating_bio         text,
+      instagram_bio      text NOT NULL DEFAULT '',
+      reviewer_note      text NOT NULL DEFAULT '',
+      notes_doc          jsonb,
+      created_at         timestamptz NOT NULL DEFAULT now(),
+      updated_at         timestamptz NOT NULL DEFAULT now(),
+      sent_at            timestamptz,
+      files_deleted_at   timestamptz,
+      user_id            text
+    )
+  `;
+  await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS user_id text`;
+  await sql`
+    CREATE INDEX IF NOT EXISTS reviews_user_created_idx
+    ON reviews (user_id, created_at DESC)
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS reviews_status_created_idx
+    ON reviews (status, created_at DESC)
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS reviews_sent_cleanup_idx
+    ON reviews (sent_at)
+    WHERE status = 'sent' AND files_deleted_at IS NULL
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS review_images (
+      id          text PRIMARY KEY,
+      review_id   text NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+      slot        integer NOT NULL,
+      tag         text NOT NULL DEFAULT '',
+      image_type  text NOT NULL,
+      image_size  integer NOT NULL,
+      image_bytes bytea NOT NULL,
+      created_at  timestamptz NOT NULL DEFAULT now(),
+      UNIQUE (review_id, slot)
+    )
+  `;
+  await sql`
+    CREATE INDEX IF NOT EXISTS review_images_review_idx
+    ON review_images (review_id, slot ASC)
+  `;
+  console.log("✔ Tables `reviews` and `review_images` are ready.");
+
   const dataFile = path.join(projectRoot, "data", "jobs.json");
   if (!fs.existsSync(dataFile)) {
     console.log("• No data/jobs.json found — nothing to import. Table is empty and ready.");

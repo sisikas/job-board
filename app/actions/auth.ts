@@ -47,7 +47,8 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   }
 
   await startSession(user.id);
-  return { signedUp: true, next: "/onboarding" };
+  const next = safeNext(formData.get("next"));
+  return { signedUp: true, next: next.startsWith("/cv-review") ? next : "/onboarding" };
 }
 
 export async function login(_prev: AuthState, formData: FormData): Promise<AuthState> {

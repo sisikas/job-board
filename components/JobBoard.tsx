@@ -1,9 +1,11 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Job } from "@/lib/jobs";
 import { formatDate } from "@/lib/format";
 import { GatedJobCard } from "@/components/GatedJobCard";
 import { SignupTeaser } from "@/components/SignupTeaser";
+import { CvHeroChip, CvLoggedInPromo, CvLoggedOutStrip } from "@/components/CvPromo";
+import type { CvPromoKind } from "@/lib/cv-reviews";
 
 const cardStyle = {
   background: "var(--brand-card)",
@@ -99,137 +101,171 @@ function EmptyState() {
   );
 }
 
-function CardList({ jobs, returnTo, gate = false }: { jobs: Job[]; returnTo: string; gate?: boolean }) {
+function CardList({
+  jobs,
+  returnTo,
+  gate = false,
+  insertAfter,
+}: {
+  jobs: Job[];
+  returnTo: string;
+  gate?: boolean;
+  insertAfter?: ReactNode;
+}) {
   return (
     <ul className="flex flex-col gap-3">
-      {jobs.map((job) => (
-        <li key={job.id}>
-          <JobOpen
-            gate={gate}
-            href={jobHref(job.id, returnTo)}
-            className="block rounded-2xl p-5 transition-shadow hover:shadow-md"
-            style={cardStyle}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-xl font-bold" style={{ color: "var(--brand-ink)" }}>
-                {job.role}
-              </h2>
-              <span className="shrink-0 pt-1 text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
-                {formatDate(job.postedAt)}
-              </span>
-            </div>
-            <p className="mt-1 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
-              {job.venue}
-            </p>
-            <p className="text-sm font-semibold" style={{ color: "var(--brand-brick)" }}>
-              {place(job)}
-            </p>
-
-            {job.description && (
-              <p
-                className="mt-3 text-sm leading-relaxed line-clamp-2"
-                style={{ color: "var(--brand-body)" }}
-              >
-                {job.description}
-              </p>
-            )}
-
-            <span
-              className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-white"
-              style={{ background: "var(--brand-forest)" }}
+      {jobs.map((job, index) => (
+        <Fragment key={job.id}>
+          <li>
+            <JobOpen
+              gate={gate}
+              href={jobHref(job.id, returnTo)}
+              className="block rounded-2xl p-5 transition-shadow hover:shadow-md"
+              style={cardStyle}
             >
-              View details &rarr;
-            </span>
-          </JobOpen>
-        </li>
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="text-xl font-bold" style={{ color: "var(--brand-ink)" }}>
+                  {job.role}
+                </h2>
+                <span className="shrink-0 pt-1 text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
+                  {formatDate(job.postedAt)}
+                </span>
+              </div>
+              <p className="mt-1 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
+                {job.venue}
+              </p>
+              <p className="text-sm font-semibold" style={{ color: "var(--brand-brick)" }}>
+                {place(job)}
+              </p>
+
+              {job.description && (
+                <p
+                  className="mt-3 text-sm leading-relaxed line-clamp-2"
+                  style={{ color: "var(--brand-body)" }}
+                >
+                  {job.description}
+                </p>
+              )}
+
+              <span
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-white"
+                style={{ background: "var(--brand-forest)" }}
+              >
+                View details &rarr;
+              </span>
+            </JobOpen>
+          </li>
+          {insertAfter && index === Math.min(5, jobs.length - 1) ? <li>{insertAfter}</li> : null}
+        </Fragment>
       ))}
     </ul>
   );
 }
 
-function JobGrid({ jobs, twoColumns, returnTo }: { jobs: Job[]; twoColumns?: boolean; returnTo: string }) {
+function JobGrid({
+  jobs,
+  twoColumns,
+  returnTo,
+  insertAfter,
+}: {
+  jobs: Job[];
+  twoColumns?: boolean;
+  returnTo: string;
+  insertAfter?: ReactNode;
+}) {
   return (
     <ul className={`grid grid-cols-2 gap-4 ${twoColumns ? "" : "lg:grid-cols-3"}`}>
-      {jobs.map((job) => (
-        <li key={job.id}>
-          <Link
-            href={jobHref(job.id, returnTo)}
-            className="flex h-full flex-col rounded-2xl p-5 transition-shadow hover:shadow-md"
-            style={cardStyle}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-lg font-bold leading-snug" style={{ color: "var(--brand-ink)" }}>
-                {job.role}
-              </h2>
-              <span className="shrink-0 pt-1 text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
-                {formatDate(job.postedAt)}
-              </span>
-            </div>
-            <p className="mt-1 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
-              {job.venue}
-            </p>
-            <p className="text-sm font-semibold" style={{ color: "var(--brand-brick)" }}>
-              {place(job)}
-            </p>
-            {job.description && (
-              <p
-                className="mt-3 text-sm leading-relaxed line-clamp-2"
-                style={{ color: "var(--brand-body)" }}
-              >
-                {job.description}
+      {jobs.map((job, index) => (
+        <Fragment key={job.id}>
+          <li>
+            <Link
+              href={jobHref(job.id, returnTo)}
+              className="flex h-full flex-col rounded-2xl p-5 transition-shadow hover:shadow-md"
+              style={cardStyle}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="text-lg font-bold leading-snug" style={{ color: "var(--brand-ink)" }}>
+                  {job.role}
+                </h2>
+                <span className="shrink-0 pt-1 text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
+                  {formatDate(job.postedAt)}
+                </span>
+              </div>
+              <p className="mt-1 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
+                {job.venue}
               </p>
-            )}
-            <span className="mt-auto pt-4 text-sm font-bold" style={{ color: "var(--brand-forest)" }}>
-              View details &rarr;
-            </span>
-          </Link>
-        </li>
+              <p className="text-sm font-semibold" style={{ color: "var(--brand-brick)" }}>
+                {place(job)}
+              </p>
+              {job.description && (
+                <p
+                  className="mt-3 text-sm leading-relaxed line-clamp-2"
+                  style={{ color: "var(--brand-body)" }}
+                >
+                  {job.description}
+                </p>
+              )}
+              <span className="mt-auto pt-4 text-sm font-bold" style={{ color: "var(--brand-forest)" }}>
+                View details &rarr;
+              </span>
+            </Link>
+          </li>
+          {insertAfter && index === Math.min(5, jobs.length - 1) ? (
+            <li className="col-span-full">{insertAfter}</li>
+          ) : null}
+        </Fragment>
       ))}
     </ul>
   );
 }
 
-function RowList({ jobs, returnTo, gate = false }: { jobs: Job[]; returnTo: string; gate?: boolean }) {
+function RowList({
+  jobs,
+  returnTo,
+  gate = false,
+}: {
+  jobs: Job[];
+  returnTo: string;
+  gate?: boolean;
+}) {
   return (
     <ul className="flex flex-col gap-2.5">
       {jobs.map((job) => (
         <li key={job.id}>
-          <JobOpen
-            gate={gate}
-            href={jobHref(job.id, returnTo)}
-            className="flex items-center gap-6 rounded-2xl px-5 py-4 transition-shadow hover:shadow-md"
-            style={cardStyle}
-          >
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-bold leading-snug" style={{ color: "var(--brand-ink)" }}>
-                {job.role}
-              </h2>
-              <p className="mt-0.5 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
-                {job.venue} &middot;{" "}
-                <span style={{ color: "var(--brand-brick)" }}>{place(job)}</span>
-              </p>
-              {job.description && (
-                <p className="mt-1.5 text-sm line-clamp-1" style={{ color: "var(--brand-body)" }}>
-                  {job.description}
+            <JobOpen
+              gate={gate}
+              href={jobHref(job.id, returnTo)}
+              className="flex items-center gap-6 rounded-2xl px-5 py-4 transition-shadow hover:shadow-md"
+              style={cardStyle}
+            >
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold leading-snug" style={{ color: "var(--brand-ink)" }}>
+                  {job.role}
+                </h2>
+                <p className="mt-0.5 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
+                  {job.venue} &middot;{" "}
+                  <span style={{ color: "var(--brand-brick)" }}>{place(job)}</span>
                 </p>
-              )}
-            </div>
-            <div className="shrink-0 flex flex-col items-end gap-2">
-              <span className="text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
-                {formatDate(job.postedAt)}
-              </span>
-              <span className="text-sm font-bold whitespace-nowrap" style={{ color: "var(--brand-forest)" }}>
-                View &rarr;
-              </span>
-            </div>
-          </JobOpen>
+                {job.description && (
+                  <p className="mt-1.5 text-sm line-clamp-1" style={{ color: "var(--brand-body)" }}>
+                    {job.description}
+                  </p>
+                )}
+              </div>
+              <div className="shrink-0 flex flex-col items-end gap-2">
+                <span className="text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
+                  {formatDate(job.postedAt)}
+                </span>
+                <span className="text-sm font-bold whitespace-nowrap" style={{ color: "var(--brand-forest)" }}>
+                  View &rarr;
+                </span>
+              </div>
+            </JobOpen>
         </li>
       ))}
     </ul>
   );
 }
-
-const MOBILE_PREVIEW_COUNT = 3;
 
 const bar = { background: "var(--brand-card-border)" };
 
@@ -315,18 +351,27 @@ function WelcomeMotto() {
   );
 }
 
+function accountPromo(kind: CvPromoKind | null, email: string) {
+  if (!kind || kind === "quiet") return null;
+  return <CvLoggedInPromo kind={kind} email={email} />;
+}
+
 function HeroBoard({
   jobs,
   signedIn,
   searchRow,
   teaser,
   returnTo,
+  cvPromo,
+  userEmail,
 }: {
   jobs: Job[];
   signedIn: boolean;
   searchRow: ReactNode;
   teaser: ReactNode;
   returnTo: string;
+  cvPromo: CvPromoKind | null;
+  userEmail: string;
 }) {
   return (
     <>
@@ -334,13 +379,28 @@ function HeroBoard({
         <div className="rounded-3xl px-10 py-14 text-center" style={cardStyle}>
           <WelcomeMotto />
           <div className="mt-8 max-w-3xl mx-auto text-left">{searchRow}</div>
+          {!signedIn && (
+            <div className="mt-4">
+              <CvHeroChip />
+            </div>
+          )}
         </div>
       </section>
       <div className="max-w-6xl mx-auto px-6 pb-8">
+        {accountPromo(cvPromo, userEmail)}
         <h2 className="mb-4 text-lg font-bold" style={{ color: "var(--brand-ink)" }}>
           Latest openings
         </h2>
-        {jobs.length === 0 ? <EmptyState /> : <JobGrid jobs={jobs} twoColumns={signedIn} returnTo={returnTo} />}
+        {jobs.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <JobGrid
+            jobs={jobs}
+            twoColumns={signedIn}
+            returnTo={returnTo}
+            insertAfter={signedIn ? undefined : <CvLoggedOutStrip />}
+          />
+        )}
         {teaser && (
           <LockedRows teaser={teaser} className="mt-4 grid grid-cols-2 lg:grid-cols-3 gap-4">
             {repeat(6, (i) => <PlaceholderCard key={i} />)}
@@ -360,6 +420,8 @@ function SidebarBoard({
   teaser,
   returnTo,
   gate,
+  cvPromo,
+  userEmail,
 }: {
   jobs: Job[];
   totalCount: number;
@@ -369,6 +431,8 @@ function SidebarBoard({
   teaser: ReactNode;
   returnTo: string;
   gate: boolean;
+  cvPromo: CvPromoKind | null;
+  userEmail: string;
 }) {
   return (
     <div className="max-w-6xl mx-auto px-6 pt-2 pb-8 grid grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)] gap-8 items-start">
@@ -379,8 +443,13 @@ function SidebarBoard({
         {searchStacked}
       </aside>
       <div>
+        {accountPromo(cvPromo, userEmail)}
         <ResultsSummary count={totalCount} q={q} location={location} />
-        {jobs.length === 0 ? <EmptyState /> : <RowList jobs={jobs} returnTo={returnTo} gate={gate} />}
+        {jobs.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <RowList jobs={jobs} returnTo={returnTo} gate={gate} />
+        )}
         {teaser && (
           <LockedRows teaser={teaser} className="mt-2.5 flex flex-col gap-2.5">
             {repeat(4, (i) => <PlaceholderRow key={i} />)}
@@ -406,6 +475,8 @@ export function JobBoard({
   signedIn,
   hiddenCount = 0,
   teaserCount = 0,
+  cvPromo = null,
+  userEmail = "",
 }: {
   jobs: Job[];
   signedIn: boolean;
@@ -416,6 +487,8 @@ export function JobBoard({
   searchStacked: ReactNode;
   hiddenCount?: number;
   teaserCount?: number;
+  cvPromo?: CvPromoKind | null;
+  userEmail?: string;
 }) {
   const searching = Boolean(q || location);
   const gateSearch = !signedIn && searching;
@@ -423,11 +496,7 @@ export function JobBoard({
   const next = searching ? returnTo : "/";
   const teaser = teaserCount > 0 ? <SignupTeaser hiddenCount={teaserCount} next={next} /> : null;
 
-  // Phones get a shorter logged-out preview so the sign-up card shows sooner.
-  const mobileJobs = !signedIn && !searching ? jobs.slice(0, MOBILE_PREVIEW_COUNT) : jobs;
-  const mobileTeaserCount = teaserCount + jobs.length - mobileJobs.length;
-  const mobileTeaser =
-    mobileTeaserCount > 0 ? <SignupTeaser hiddenCount={mobileTeaserCount} next={next} /> : null;
+  const mobileTeaser = teaser;
 
   return (
     <main className="flex-1">
@@ -439,10 +508,16 @@ export function JobBoard({
             <div className="rounded-3xl px-5 py-8 text-center" style={cardStyle}>
               <WelcomeMotto />
               <div className="mt-6 text-left">{searchRow}</div>
+              {!signedIn && (
+                <div className="mt-4">
+                  <CvHeroChip />
+                </div>
+              )}
             </div>
           </section>
         )}
         <div className="max-w-3xl mx-auto px-4 pb-8">
+          {accountPromo(signedIn ? cvPromo : null, userEmail)}
           {searching ? (
             <ResultsSummary count={totalCount} q={q} location={location} />
           ) : (
@@ -450,7 +525,16 @@ export function JobBoard({
               Latest openings
             </h2>
           )}
-          {mobileJobs.length === 0 ? <EmptyState /> : <CardList jobs={mobileJobs} returnTo={returnTo} gate={gateSearch} />}
+          {jobs.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <CardList
+              jobs={jobs}
+              returnTo={returnTo}
+              gate={gateSearch}
+              insertAfter={!signedIn && !searching ? <CvLoggedOutStrip /> : undefined}
+            />
+          )}
           {mobileTeaser && (
             <LockedRows
               teaser={mobileTeaser}
@@ -474,9 +558,19 @@ export function JobBoard({
             teaser={teaser}
             returnTo={returnTo}
             gate={gateSearch}
+            cvPromo={signedIn ? cvPromo : null}
+            userEmail={userEmail}
           />
         ) : (
-          <HeroBoard jobs={jobs} signedIn={signedIn} searchRow={searchRow} teaser={teaser} returnTo={returnTo} />
+          <HeroBoard
+            jobs={jobs}
+            signedIn={signedIn}
+            searchRow={searchRow}
+            teaser={teaser}
+            returnTo={returnTo}
+            cvPromo={signedIn ? cvPromo : null}
+            userEmail={userEmail}
+          />
         )}
       </div>
     </main>

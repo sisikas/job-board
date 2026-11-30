@@ -7,6 +7,30 @@ import { logout } from "@/app/actions/auth";
 import { openAuth } from "@/components/AuthModal";
 import { CurrencyFlag } from "@/components/KitchenPrices";
 
+function CvReviewPill() {
+  const pathname = usePathname();
+  const current = pathname === "/cv-review" || pathname.startsWith("/cv-review/");
+
+  return (
+    <Link
+      href="/cv-review"
+      aria-current={current ? "page" : undefined}
+      className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs md:text-sm font-bold whitespace-nowrap text-white transition-colors hover:bg-[var(--brand-brick-dark)]"
+      style={{
+        background: current ? "var(--brand-brick-dark)" : "var(--brand-brick)",
+      }}
+    >
+      CV review
+      <span
+        className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider leading-none"
+        style={{ background: "#FDFAF6", color: "var(--brand-brick)" }}
+      >
+        NEW
+      </span>
+    </Link>
+  );
+}
+
 function ForKitchensLink({ className = "text-xs underline decoration-1 underline-offset-4 md:text-sm" }: { className?: string }) {
   const pathname = usePathname();
   const current = pathname === "/for-kitchens" || pathname.startsWith("/for-kitchens/");
@@ -63,6 +87,7 @@ function AccountActions({ signedIn, className }: { signedIn: boolean; className:
       {!isForKitchens(pathname) && (
         <>
           <span aria-hidden="true" className="h-3.5 w-px md:h-5" style={{ background: "#c9b48a" }} />
+          <CvReviewPill />
           <ForKitchensLink />
         </>
       )}
@@ -173,10 +198,24 @@ function MobileNav({ signedIn }: { signedIn: boolean }) {
               </>
             )}
             {!forKitchens && (
-              <Link href="/" className={row} style={{ color: "#231F17" }} onClick={close}>
-                Browse jobs
-                <Chevron />
-              </Link>
+              <>
+                <Link href="/" className={row} style={{ color: "#231F17" }} onClick={close}>
+                  Browse jobs
+                  <Chevron />
+                </Link>
+                <Link href="/cv-review" className={row} style={{ color: "#231F17" }} onClick={close}>
+                  <span className="inline-flex items-center gap-2">
+                    CV review
+                    <span
+                      className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider leading-none text-white"
+                      style={{ background: "var(--brand-brick)" }}
+                    >
+                      NEW
+                    </span>
+                  </span>
+                  <Chevron />
+                </Link>
+              </>
             )}
             <div className="my-2 h-px" style={{ background: "#eadfc4" }} />
             <div className="rounded-3xl px-5 pt-5 pb-4" style={{ background: "#4E6B1F" }}>

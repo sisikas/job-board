@@ -182,6 +182,17 @@ export default async function JobDetail({
                   Send a DM mentioning this role for more info on how to apply.
                 </p>
               )}
+
+              <p className="text-sm" style={{ color: "var(--brand-muted)" }}>
+                {isFilled ? "Looking for your next kitchen? " : "Applying for this one? "}
+                <Link
+                  href="/cv-review"
+                  className="font-bold hover:underline underline-offset-2"
+                  style={{ color: "var(--brand-logo-green)" }}
+                >
+                  Get your CV checked first &rarr;
+                </Link>
+              </p>
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { searchJobs } from "@/lib/jobs";
+import { getCvPromoForUser } from "@/lib/cv-reviews";
 import { getCurrentUser } from "@/lib/users";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SearchForm } from "@/components/SearchForm";
@@ -33,6 +34,7 @@ export default async function Home({
   const params = await searchParams;
   const user = await getCurrentUser();
   const signedIn = !!user;
+  const cvPromo = user ? await getCvPromoForUser(user.id) : null;
   const q = params.q || "";
   const city = params.city || "";
   const country = params.country || "";
@@ -84,6 +86,8 @@ export default async function Home({
         signedIn={signedIn}
         hiddenCount={signedIn ? undefined : hiddenCount}
         teaserCount={teaserCount}
+        cvPromo={cvPromo}
+        userEmail={user?.email ?? ""}
         searchRow={
           <SearchForm q={q} placeLabel={placeLabel} city={city} country={country} welcome signedIn={signedIn} />
         }

@@ -11,6 +11,7 @@ const ITEMS = [
   { href: "/admin/alerts", id: "alerts", label: "Send Alerts" },
   { href: "/admin/instagram", id: "instagram", label: "Insta schedule" },
   { href: "/admin/requests", id: "requests", label: "Ad Requests" },
+  { href: "/admin/reviews", id: "reviews", label: "CV reviews" },
   { href: "/admin", id: "postings", label: "Job postings" },
 ] as const;
 
@@ -23,6 +24,7 @@ function activeId(path: string) {
   if (path.startsWith("/admin/alerts")) return "alerts";
   if (path.startsWith("/admin/instagram")) return "instagram";
   if (path.startsWith("/admin/requests")) return "requests";
+  if (path.startsWith("/admin/reviews")) return "reviews";
   return "postings";
 }
 
@@ -83,6 +85,15 @@ function ItemIcon({ id }: { id: (typeof ITEMS)[number]["id"] | "logout" }) {
         <path d="M6 7h12" />
         <path d="M6 12h12" />
         <path d="M6 17h7" />
+      </Glyph>
+    );
+  }
+  if (id === "reviews") {
+    return (
+      <Glyph>
+        <path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7.5 3.5z" />
+        <path d="M14 3.5V8h4" />
+        <path d="M9 14l2 2 4-4" />
       </Glyph>
     );
   }
