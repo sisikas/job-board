@@ -112,6 +112,8 @@ function CardList({
   gate?: boolean;
   insertAfter?: ReactNode;
 }) {
+  const insertAt = insertAfter ? Math.min(1, jobs.length - 1) : -1;
+
   return (
     <ul className="flex flex-col gap-3">
       {jobs.map((job, index) => (
@@ -155,7 +157,7 @@ function CardList({
               </span>
             </JobOpen>
           </li>
-          {insertAfter && index === Math.min(5, jobs.length - 1) ? <li>{insertAfter}</li> : null}
+          {index === insertAt ? <li>{insertAfter}</li> : null}
         </Fragment>
       ))}
     </ul>
@@ -173,11 +175,20 @@ function JobGrid({
   returnTo: string;
   insertAfter?: ReactNode;
 }) {
+  // Logged-out grids change from 2 columns to 3 at the large breakpoint.
+  // Order keeps the full-width strip on row 2 at both widths.
+  const secondRow = Boolean(insertAfter) && !twoColumns;
+  const insertAt = insertAfter && twoColumns ? Math.min(1, jobs.length - 1) : -1;
+
   return (
     <ul className={`grid grid-cols-2 gap-4 ${twoColumns ? "" : "lg:grid-cols-3"}`}>
       {jobs.map((job, index) => (
         <Fragment key={job.id}>
-          <li>
+          <li
+            className={
+              secondRow && index === 2 ? "order-2 lg:order-0" : secondRow && index > 2 ? "order-2" : undefined
+            }
+          >
             <Link
               href={jobHref(job.id, returnTo)}
               className="flex h-full flex-col rounded-2xl p-5 transition-shadow hover:shadow-md"
@@ -210,11 +221,10 @@ function JobGrid({
               </span>
             </Link>
           </li>
-          {insertAfter && index === Math.min(5, jobs.length - 1) ? (
-            <li className="col-span-full">{insertAfter}</li>
-          ) : null}
+          {index === insertAt ? <li className="col-span-full">{insertAfter}</li> : null}
         </Fragment>
       ))}
+      {secondRow ? <li className="order-1 col-span-full">{insertAfter}</li> : null}
     </ul>
   );
 }
