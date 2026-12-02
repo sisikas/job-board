@@ -4,7 +4,7 @@ import type { Job } from "@/lib/jobs";
 import { formatDate } from "@/lib/format";
 import { GatedJobCard } from "@/components/GatedJobCard";
 import { SignupTeaser } from "@/components/SignupTeaser";
-import { CvHeroChip, CvLoggedInPromo, CvLoggedOutStrip } from "@/components/CvPromo";
+import { CvCheckRibbon, CvLoggedInPromo, CvLoggedOutStrip } from "@/components/CvPromo";
 import type { CvPromoKind } from "@/lib/cv-reviews";
 
 const cardStyle = {
@@ -389,13 +389,9 @@ function HeroBoard({
         <div className="rounded-3xl px-10 py-14 text-center" style={cardStyle}>
           <WelcomeMotto />
           <div className="mt-8 max-w-3xl mx-auto text-left">{searchRow}</div>
-          {!signedIn && (
-            <div className="mt-4">
-              <CvHeroChip />
-            </div>
-          )}
         </div>
       </section>
+      <CvCheckRibbon />
       <div className="max-w-6xl mx-auto px-6 pb-8">
         {accountPromo(cvPromo, userEmail)}
         <h2 className="mb-4 text-lg font-bold" style={{ color: "var(--brand-ink)" }}>
@@ -518,14 +514,10 @@ export function JobBoard({
             <div className="rounded-3xl px-5 py-8 text-center" style={cardStyle}>
               <WelcomeMotto />
               <div className="mt-6 text-left">{searchRow}</div>
-              {!signedIn && (
-                <div className="mt-4">
-                  <CvHeroChip />
-                </div>
-              )}
             </div>
           </section>
         )}
+        {!searching && <CvCheckRibbon />}
         <div className="max-w-3xl mx-auto px-4 pb-8">
           {accountPromo(signedIn ? cvPromo : null, userEmail)}
           {searching ? (

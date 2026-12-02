@@ -135,7 +135,7 @@ function MobileNav({ signedIn }: { signedIn: boolean }) {
           style={
             open
               ? { background: "var(--brand-logo-green)", color: "#fff" }
-              : { background: "#FCFAF4", color: "var(--brand-logo-green)", boxShadow: "inset 0 0 0 1.5px #e4d7b4" }
+              : { background: "var(--brand-brick)", color: "#fff" }
           }
           aria-expanded={open}
           aria-controls="phone-menu"

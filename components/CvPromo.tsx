@@ -93,29 +93,14 @@ function GreenPill({ children, onClick, href }: { children: string; onClick?: ()
   );
 }
 
-export function CvHeroChip() {
+export function CvCheckRibbon() {
   return (
-    <a
-      href="#cv-review-strip"
-      onClick={(event) => {
-        const strip = [...document.querySelectorAll<HTMLElement>("[data-cv-strip]")].find(
-          (node) => node.getClientRects().length > 0
-        );
-        if (!strip) return;
-        event.preventDefault();
-        strip.scrollIntoView({ behavior: "smooth", block: "center" });
-      }}
-      className="mt-2 inline-flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-2 text-sm font-semibold"
-      style={{ background: SOFT, color: GREEN }}
+    <Link
+      href="/cv-review"
+      className="my-[30px] block border-y-[3px] border-solid border-[#e8efdb] bg-[#517228] py-[14px] text-center text-[18px] leading-[1.55] font-bold text-[#faf3e4] no-underline hover:bg-[#3d561e] hover:text-white active:bg-[var(--brand-brick)] active:text-white"
     >
-      <span
-        className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider leading-none text-white"
-        style={{ background: "#4082A1" }}
-      >
-        NEW
-      </span>
-      Free CV check for chefs →
-    </a>
+      ★ NEW ★{"\u00a0"}Free CV check for chefs →{"\u00a0"}★ NEW ★
+    </Link>
   );
 }
 
