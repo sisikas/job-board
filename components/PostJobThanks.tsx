@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 
 const CONFETTI_COLORS = ["#4E6B1F", "#F6E8BB", "#517228", "#E8EFD9", "#c9b48a", "#231F17"];
 
-function Confetti() {
+export function Confetti() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { Confetti } from "@/components/PostJobThanks";
 import {
   cleanInstagramHandle,
   CV_MAX_BYTES,
@@ -164,14 +165,13 @@ export function CvReviewStartForm({
           border: `1px solid ${COLORS.line}`,
         }}
       >
+        {initialPaid ? <Confetti /> : null}
         <div>
           <p className="text-xs font-bold uppercase tracking-wider" style={{ color: COLORS.blue }}>
             Sent for review
           </p>
           <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: COLORS.ink }}>
-            {initialPaid
-              ? "Payment received. I’ll be in touch."
-              : `Got it, ${submittedFirstName}. I’ll be in touch.`}
+            {initialPaid ? "You’re all set!" : `Got it, ${submittedFirstName}. I’ll be in touch.`}
           </h2>
         </div>
 
@@ -222,8 +222,8 @@ export function CvReviewStartForm({
         </div>
 
         <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>
-          Most reviews go out within 5 days — your notes will arrive as a PDF in your inbox. Have a
-          look at the latest openings in the meantime.
+          Your notes will be in your inbox within 4 days! While you wait, have a nose at the latest
+          jobs and pick the ones you&rsquo;ll be sending the new CV to.
         </p>
 
         <div>
