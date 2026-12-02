@@ -17,6 +17,7 @@ export const ROLE_CHIPS = [
   "Head Chef",
   "Pastry / Baker",
   "Private chef",
+  "Other",
 ] as const;
 
 export type ReviewStatus = "new" | "in_review" | "sent";

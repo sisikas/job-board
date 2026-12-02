@@ -165,13 +165,13 @@ export function CvReviewStartForm({
           border: `1px solid ${COLORS.line}`,
         }}
       >
-        {initialPaid ? <Confetti /> : null}
+        <Confetti />
         <div>
           <p className="text-xs font-bold uppercase tracking-wider" style={{ color: COLORS.blue }}>
             Sent for review
           </p>
           <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: COLORS.ink }}>
-            {initialPaid ? "You’re all set!" : `Got it, ${submittedFirstName}. I’ll be in touch.`}
+            You’re all set!
           </h2>
         </div>
 
@@ -481,6 +481,7 @@ export function CvReviewStartForm({
         <div className="flex flex-wrap gap-2" role="group" aria-label="Role you are going for">
           {ROLE_CHIPS.map((role) => {
             const active = roleWanted === role;
+            const other = role === "Other";
             return (
               <button
                 key={role}
@@ -491,11 +492,17 @@ export function CvReviewStartForm({
                 style={
                   active
                     ? { background: COLORS.green, color: "#fff" }
-                    : {
-                        background: COLORS.panel,
-                        color: COLORS.body,
-                        boxShadow: `inset 0 0 0 1.5px ${COLORS.line}`,
-                      }
+                    : other
+                      ? {
+                          background: "#E4E0D8",
+                          color: COLORS.body,
+                          boxShadow: "inset 0 0 0 1.5px #C9C3B6",
+                        }
+                      : {
+                          background: COLORS.panel,
+                          color: COLORS.body,
+                          boxShadow: `inset 0 0 0 1.5px ${COLORS.line}`,
+                        }
                 }
               >
                 {role}
@@ -509,15 +516,15 @@ export function CvReviewStartForm({
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <label htmlFor="chef-where" className="text-sm font-bold" style={{ color: COLORS.ink }}>
-            Where do you want to work?
+            Which location are you interested in?
           </label>
           <input
             id="chef-where"
             type="text"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            placeholder="Cornwall or Bristol"
-            className="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none"
+            placeholder="type a city or country"
+            className="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none placeholder:text-[#8A7F68]"
             style={{
               background: COLORS.panel,
               border: `1.5px solid ${COLORS.line}`,
@@ -550,7 +557,7 @@ export function CvReviewStartForm({
       {/* Question field */}
       <div className="grid gap-1.5">
         <label htmlFor="chef-question" className="text-sm font-bold" style={{ color: COLORS.ink }}>
-          Anything you want me to look at?
+          Do you have any particular questions?
         </label>
         <input
           id="chef-question"
@@ -583,7 +590,7 @@ export function CvReviewStartForm({
           className="rounded-xl px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-60"
           style={{ background: COLORS.blue }}
         >
-          {submitting ? "Sending…" : tier === "full" ? "Send and pay £25" : "Send for review"}
+          {submitting ? "Sending…" : "Next"}
         </button>
         <span className="text-[13px]" style={{ color: COLORS.muted }}>
           Your CV is deleted {RETENTION_DAYS_AFTER_SENT} days after your notes are sent.

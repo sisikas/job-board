@@ -53,13 +53,13 @@ export default function CvReviewLandingPage() {
               CV and Instagram, reviewed by a person. No Instagram? That&rsquo;s fine.
             </p>
             <div className="pt-1">
-              <Link
-                href="/cv-review/start"
+              <a
+                href="#review-options"
                 className="inline-flex items-center rounded-xl px-6 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
                 style={{ background: COLORS.blue }}
               >
                 Start my review
-              </Link>
+              </a>
             </div>
           </section>
 
@@ -107,7 +107,7 @@ export default function CvReviewLandingPage() {
           </section>
 
           {/* Two tiers */}
-          <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <section id="review-options" className="grid scroll-mt-6 grid-cols-1 gap-3.5 sm:grid-cols-2">
             {/* Quick look */}
             <div
               className="rounded-2xl p-6 grid gap-3 content-start"
