@@ -420,6 +420,11 @@ export async function saveUserOnboarding(
   `;
 }
 
+export async function hasSessionCookie(): Promise<boolean> {
+  const store = await cookies();
+  return Boolean(store.get(SESSION_COOKIE)?.value);
+}
+
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;

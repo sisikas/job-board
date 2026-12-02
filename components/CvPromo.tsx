@@ -97,7 +97,7 @@ export function CvCheckRibbon() {
   return (
     <Link
       href="/cv-review"
-      className="my-[30px] block border-y-[3px] border-solid border-[#e8efdb] bg-[#517228] py-[14px] text-center text-[18px] leading-[1.55] font-bold text-[#faf3e4] no-underline hover:bg-[#3d561e] hover:text-white active:bg-[var(--brand-brick)] active:text-white"
+      className="my-[30px] block border-y-[3px] border-solid border-[#e8efdb] bg-[#253513] py-[14px] text-center text-[18px] leading-[1.55] font-bold text-[#faf3e4] no-underline hover:bg-[#517228] active:bg-[#517228]"
     >
       <span className="cv-ribbon-star">★</span> NEW <span className="cv-ribbon-star cv-ribbon-star-2">★</span>
       {"\u00a0"}Free CV check for chefs →{"\u00a0"}
