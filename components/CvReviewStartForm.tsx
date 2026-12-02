@@ -253,7 +253,7 @@ export function CvReviewStartForm({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: COLORS.ink }}>
-          Send me your stuff
+          CV review
         </h1>
         <div
           className="inline-flex rounded-full p-1"
