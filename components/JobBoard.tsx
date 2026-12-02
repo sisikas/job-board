@@ -3,6 +3,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Job } from "@/lib/jobs";
 import { formatDate } from "@/lib/format";
 import { GatedJobCard } from "@/components/GatedJobCard";
+import { flagForCountry } from "@/lib/places";
 import { SignupTeaser } from "@/components/SignupTeaser";
 import { CvCheckRibbon, CvLoggedInPromo, CvLoggedOutStrip } from "@/components/CvPromo";
 import type { CvPromoKind } from "@/lib/cv-reviews";
@@ -101,6 +102,50 @@ function EmptyState() {
   );
 }
 
+function tiltClass(index: number) {
+  return index % 2 === 0 ? "tgs-postcard-odd" : "tgs-postcard-even";
+}
+
+function ViewDetails() {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-white"
+      style={{ background: "var(--brand-forest)" }}
+    >
+      View details &rarr;
+    </span>
+  );
+}
+
+function PostcardBody({ job }: { job: Job }) {
+  const flag = flagForCountry(job.country);
+  return (
+    <>
+      <h2 className="text-lg font-bold leading-snug" style={{ color: "var(--brand-ink)" }}>
+        {job.role}
+      </h2>
+      <span className="stamp">
+        {flag ? <b aria-hidden="true">{flag}</b> : null}
+        {job.city}
+      </span>
+      <p className="text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
+        {job.venue}
+        {job.country ? ` · ${job.country}` : ""}
+      </p>
+      {job.description ? (
+        <p className="msg text-sm leading-relaxed line-clamp-2" style={{ color: "var(--brand-body)" }}>
+          {job.description}
+        </p>
+      ) : (
+        <span className="msg" />
+      )}
+      <span className="pm">
+        <ViewDetails />
+      </span>
+    </>
+  );
+}
+
 function CardList({
   jobs,
   returnTo,
@@ -122,39 +167,10 @@ function CardList({
             <JobOpen
               gate={gate}
               href={jobHref(job.id, returnTo)}
-              className="block rounded-2xl p-5 transition-shadow hover:shadow-md"
+              className={`tgs-postcard ${tiltClass(index)} rounded-lg p-5 text-left transition-shadow hover:shadow-md`}
               style={cardStyle}
             >
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-xl font-bold" style={{ color: "var(--brand-ink)" }}>
-                  {job.role}
-                </h2>
-                <span className="shrink-0 pt-1 text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
-                  {formatDate(job.postedAt)}
-                </span>
-              </div>
-              <p className="mt-1 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
-                {job.venue}
-              </p>
-              <p className="text-sm font-semibold" style={{ color: "var(--brand-brick)" }}>
-                {place(job)}
-              </p>
-
-              {job.description && (
-                <p
-                  className="mt-3 text-sm leading-relaxed line-clamp-2"
-                  style={{ color: "var(--brand-body)" }}
-                >
-                  {job.description}
-                </p>
-              )}
-
-              <span
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-white"
-                style={{ background: "var(--brand-forest)" }}
-              >
-                View details &rarr;
-              </span>
+              <PostcardBody job={job} />
             </JobOpen>
           </li>
           {index === insertAt ? <li>{insertAfter}</li> : null}
@@ -191,34 +207,10 @@ function JobGrid({
           >
             <Link
               href={jobHref(job.id, returnTo)}
-              className="flex h-full flex-col rounded-2xl p-5 transition-shadow hover:shadow-md"
+              className={`tgs-postcard ${tiltClass(index)} h-full rounded-lg p-5 transition-shadow hover:shadow-md`}
               style={cardStyle}
             >
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-lg font-bold leading-snug" style={{ color: "var(--brand-ink)" }}>
-                  {job.role}
-                </h2>
-                <span className="shrink-0 pt-1 text-xs whitespace-nowrap" style={{ color: "var(--brand-date)" }}>
-                  {formatDate(job.postedAt)}
-                </span>
-              </div>
-              <p className="mt-1 text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
-                {job.venue}
-              </p>
-              <p className="text-sm font-semibold" style={{ color: "var(--brand-brick)" }}>
-                {place(job)}
-              </p>
-              {job.description && (
-                <p
-                  className="mt-3 text-sm leading-relaxed line-clamp-2"
-                  style={{ color: "var(--brand-body)" }}
-                >
-                  {job.description}
-                </p>
-              )}
-              <span className="mt-auto pt-4 text-sm font-bold" style={{ color: "var(--brand-forest)" }}>
-                View details &rarr;
-              </span>
+              <PostcardBody job={job} />
             </Link>
           </li>
           {index === insertAt ? <li className="col-span-full">{insertAfter}</li> : null}
@@ -281,16 +273,17 @@ const bar = { background: "var(--brand-card-border)" };
 
 function PlaceholderCard() {
   return (
-    <div className="flex flex-col rounded-2xl p-5" style={cardStyle}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="h-5 w-2/3 rounded-full" style={bar} />
-        <div className="h-3 w-14 rounded-full" style={bar} />
+    <div className="tgs-postcard rounded-lg p-5" style={cardStyle}>
+      <div className="h-5 w-4/5 rounded-full" style={bar} />
+      <div className="stamp" style={{ opacity: 0.45 }} />
+      <div className="h-3.5 w-1/2 rounded-full" style={bar} />
+      <div className="msg">
+        <div className="h-3 w-full rounded-full" style={bar} />
+        <div className="mt-2 h-3 w-4/5 rounded-full" style={bar} />
       </div>
-      <div className="mt-3 h-3.5 w-1/2 rounded-full" style={bar} />
-      <div className="mt-2 h-3.5 w-2/5 rounded-full" style={{ background: "var(--brand-brick)", opacity: 0.35 }} />
-      <div className="mt-4 h-3 w-full rounded-full" style={bar} />
-      <div className="mt-2 h-3 w-4/5 rounded-full" style={bar} />
-      <div className="mt-5 h-4 w-24 rounded-full" style={{ background: "var(--brand-forest)", opacity: 0.4 }} />
+      <div className="pm">
+        <div className="h-8 w-28 rounded-full" style={{ background: "var(--brand-forest)", opacity: 0.4 }} />
+      </div>
     </div>
   );
 }

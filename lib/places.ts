@@ -69,3 +69,15 @@ export function searchPlaces(query: string, limit = 8): PlaceHit[] {
   const hits = prefix.length >= 2 ? prefix : [...prefix, ...contains];
   return hits.slice(0, limit).map(({ label, city, country }) => ({ label, city, country }));
 }
+
+const codeByCountry = new Map(
+  (places.countries as [string, string][]).map(([name, code]) => [fold(name), code])
+);
+
+export function flagForCountry(country: string): string {
+  const code = codeByCountry.get(fold(country));
+  if (!code || !/^[a-z]{2}$/i.test(code)) return "";
+  return [...code.toUpperCase()]
+    .map((char) => String.fromCodePoint(0x1f1e6 + char.charCodeAt(0) - 65))
+    .join("");
+}
