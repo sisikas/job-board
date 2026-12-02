@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
   try {
     const cvBytes = Buffer.from(await cvFile.arrayBuffer());
     const user = await getCurrentUser();
-    await createReview({
+    const review = await createReview({
       name,
       email,
       roleWanted,
@@ -114,6 +114,7 @@ export async function POST(req: NextRequest) {
       cvBytes,
       userId: user?.id ?? null,
     });
+    return NextResponse.json({ ok: true, id: review.id }, { status: 201 });
   } catch (err) {
     console.error("Failed to create CV review request", err);
     return NextResponse.json(
@@ -121,6 +122,4 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-
-  return NextResponse.json({ ok: true }, { status: 201 });
 }

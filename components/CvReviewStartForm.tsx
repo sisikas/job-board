@@ -10,6 +10,8 @@ import {
   type ReviewTier,
 } from "@/lib/cv-review-shared";
 
+const STRIPE_CV_REVIEW_URL = "https://buy.stripe.com/3cI7sE4hHfSh6Ha9983wQ01";
+
 const COLORS = {
   page: "#F6E9BE",
   panel: "#FDFAF6",
@@ -35,9 +37,11 @@ function formatFileSize(bytes: number): string {
 export function CvReviewStartForm({
   initialTier = "full",
   initialEmail = "",
+  initialPaid = false,
 }: {
   initialTier?: ReviewTier;
   initialEmail?: string;
+  initialPaid?: boolean;
 }) {
   const [name, setName] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -53,7 +57,9 @@ export function CvReviewStartForm({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedFirstName, setSubmittedFirstName] = useState<string | null>(null);
+  const [submittedFirstName, setSubmittedFirstName] = useState<string | null>(
+    initialPaid ? "there" : null
+  );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -122,9 +128,21 @@ export function CvReviewStartForm({
         method: "POST",
         body: form,
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        id?: string;
+      };
       if (!res.ok) {
         setError(body.error || "Could not send your review request. Please try again.");
+        return;
+      }
+
+      if (tier === "full" && STRIPE_CV_REVIEW_URL) {
+        const url = new URL(STRIPE_CV_REVIEW_URL);
+        url.searchParams.set("prefilled_email", email.trim());
+        if (body.id) url.searchParams.set("client_reference_id", body.id);
+        window.location.assign(url.toString());
         return;
       }
 
@@ -151,7 +169,9 @@ export function CvReviewStartForm({
             Sent for review
           </p>
           <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: COLORS.ink }}>
-            Got it, {submittedFirstName}. I&rsquo;ll be in touch.
+            {initialPaid
+              ? "Payment received. I’ll be in touch."
+              : `Got it, ${submittedFirstName}. I’ll be in touch.`}
           </h2>
         </div>
 
@@ -563,7 +583,7 @@ export function CvReviewStartForm({
           className="rounded-xl px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-60"
           style={{ background: COLORS.blue }}
         >
-          {submitting ? "Sending…" : "Send for review"}
+          {submitting ? "Sending…" : tier === "full" ? "Send and pay £25" : "Send for review"}
         </button>
         <span className="text-[13px]" style={{ color: COLORS.muted }}>
           Your CV is deleted {RETENTION_DAYS_AFTER_SENT} days after your notes are sent.

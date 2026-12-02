@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 export default async function CvReviewStartPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tier?: string; email?: string }>;
+  searchParams: Promise<{ tier?: string; email?: string; paid?: string }>;
 }) {
-  const { tier, email } = await searchParams;
+  const { tier, email, paid } = await searchParams;
   const initialTier: ReviewTier = tier === "quick" ? "quick" : "full";
   const user = await getCurrentUser();
   const fromQuery = typeof email === "string" ? email.trim() : "";
@@ -29,7 +29,11 @@ export default async function CvReviewStartPage({
 
       <main className="flex-1">
         <div className="mx-auto max-w-2xl px-4 pt-2 pb-16 sm:px-6">
-          <CvReviewStartForm initialTier={initialTier} initialEmail={initialEmail} />
+          <CvReviewStartForm
+            initialTier={initialTier}
+            initialEmail={initialEmail}
+            initialPaid={paid === "1"}
+          />
         </div>
       </main>
 
