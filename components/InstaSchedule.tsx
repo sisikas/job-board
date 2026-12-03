@@ -21,14 +21,31 @@ function imageSrc(post: InstaPost) {
   return `/api/admin/instagram/${post.id}/image?v=${encodeURIComponent(post.updatedAt)}`;
 }
 
+function UploadedTick({ on }: { on: boolean }) {
+  return (
+    <span
+      className={
+        "grid h-7 w-7 place-items-center rounded-full border-2 shadow-sm " +
+        (on ? "border-[#2f5c16]/70 bg-[#2f5c16]/70 text-white" : "border-white/80 bg-white/55 text-transparent")
+      }
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+        <path d="M3.5 8.2 6.4 11.2 12.5 4.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
 function ProfileGrid({
   posts,
   onPreview,
   onMove,
+  onToggleUploaded,
 }: {
   posts: InstaPost[];
-  onPreview: (src: string, caption: string) => void;
+  onPreview: (post: InstaPost, src: string) => void;
   onMove: (fromId: string, toId: string) => void;
+  onToggleUploaded: (post: InstaPost) => void;
 }) {
   const tiles = posts.filter((post) => post.hasImage);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -37,7 +54,8 @@ function ProfileGrid({
   return (
     <section aria-label="Instagram grid">
       <p className="text-xs text-neutral-500">
-        Drag a photo onto another to change the order. Top left is first, in the same 4:5 shape as the photos.
+        Drag a photo onto another to change the order. Tick one once it is on Instagram. Click a photo to
+        read or edit its caption. Top left is first.
       </p>
       {tiles.length === 0 ? (
         <p className="mt-3 text-sm text-neutral-500">Add an image to a post to see it here.</p>
@@ -46,45 +64,59 @@ function ProfileGrid({
           {tiles.map((post) => {
             const src = imageSrc(post);
             const over = overId === post.id && draggingId !== post.id;
+            const uploaded = post.status === "uploaded";
             return (
-              <button
+              <div
                 key={post.id}
-                type="button"
-                draggable
-                onClick={() => onPreview(src, post.caption)}
-                onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData("text/plain", post.id);
-                  setDraggingId(post.id);
-                }}
-                onDragEnd={() => {
-                  setDraggingId(null);
-                  setOverId(null);
-                }}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                  setOverId(post.id);
-                }}
-                onDragLeave={() => {
-                  if (overId === post.id) setOverId(null);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  const fromId = event.dataTransfer.getData("text/plain") || draggingId || "";
-                  setDraggingId(null);
-                  setOverId(null);
-                  if (fromId && fromId !== post.id) onMove(fromId, post.id);
-                }}
-                aria-label="View or drag photo"
                 className={
-                  "aspect-[4/5] cursor-grab overflow-hidden bg-neutral-200 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900" +
+                  "relative aspect-[4/5] overflow-hidden bg-neutral-200" +
                   (draggingId === post.id ? " opacity-50" : "") +
                   (over ? " ring-2 ring-neutral-900" : "")
                 }
               >
-                <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />
-              </button>
+                <button
+                  type="button"
+                  draggable
+                  onClick={() => onPreview(post, src)}
+                  onDragStart={(event) => {
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", post.id);
+                    setDraggingId(post.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggingId(null);
+                    setOverId(null);
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = "move";
+                    setOverId(post.id);
+                  }}
+                  onDragLeave={() => {
+                    if (overId === post.id) setOverId(null);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const fromId = event.dataTransfer.getData("text/plain") || draggingId || "";
+                    setDraggingId(null);
+                    setOverId(null);
+                    if (fromId && fromId !== post.id) onMove(fromId, post.id);
+                  }}
+                  aria-label="Open caption"
+                  className="absolute inset-0 cursor-grab active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                >
+                  <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={uploaded}
+                  aria-label={uploaded ? "Uploaded to Instagram. Untick to undo." : "Tick when this is on Instagram"}
+                  onClick={() => onToggleUploaded(post)}
+                  className="absolute left-1.5 top-1.5 z-10 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                >
+                  <UploadedTick on={uploaded} />
+                </button>
+              </div>
             );
           })}
         </div>
@@ -349,24 +381,104 @@ function ImageWell({
 }
 
 function Lightbox({
+  postId,
   src,
   caption,
   onClose,
+  onSaved,
+  onUnauthorized,
 }: {
+  postId: string;
   src: string;
   caption: string;
   onClose: () => void;
+  onSaved: (post: InstaPost) => void;
+  onUnauthorized: () => void;
 }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const [value, setValue] = useState(caption);
+  const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveError, setSaveError] = useState("");
+  const captionRef = useRef(caption);
+  const saved = useRef(caption);
+  const timer = useRef<number | null>(null);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const mounted = useRef(true);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    mounted.current = true;
+    fieldRef.current?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
     }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener("keydown", onKey);
+      if (timer.current) window.clearTimeout(timer.current);
+      if (captionRef.current === saved.current) return;
+      void fetch(`/api/admin/instagram/${postId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ caption: captionRef.current }),
+        keepalive: true,
+      });
+    };
+  }, [onClose, postId]);
+
+  useEffect(() => {
+    if (caption === saved.current || captionRef.current !== saved.current) return;
+    setValue(caption);
+    captionRef.current = caption;
+    saved.current = caption;
+  }, [caption]);
+
+  const enqueue = useCallback(() => {
+    const run = chain.current.then(async () => {
+      const next = captionRef.current;
+      if (next === saved.current) return;
+      if (mounted.current) {
+        setSaving("saving");
+        setSaveError("");
+      }
+      const res = await fetch(`/api/admin/instagram/${postId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ caption: next }),
+      });
+      if (unauthorized(res)) {
+        onUnauthorized();
+        return;
+      }
+      if (!res.ok) {
+        if (mounted.current) {
+          setSaving("error");
+          setSaveError(await readError(res));
+        }
+        return;
+      }
+      const data = (await res.json()) as { post: InstaPost };
+      saved.current = next;
+      onSaved(data.post);
+      if (mounted.current) setSaving("saved");
+    });
+    chain.current = run.then(
+      () => undefined,
+      () => undefined
+    );
+  }, [onSaved, onUnauthorized, postId]);
+
+  function queueCaption(next: string) {
+    setValue(next);
+    captionRef.current = next;
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => enqueue(), 700);
+  }
+
+  function blurCaption() {
+    if (timer.current) window.clearTimeout(timer.current);
+    enqueue();
+  }
 
   return (
     <div
@@ -376,18 +488,36 @@ function Lightbox({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Instagram post"
+        aria-label="Instagram caption"
         className="max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl bg-white p-3 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <img src={src} alt="" className="mx-auto max-h-[68vh] w-full rounded-lg bg-neutral-100 object-contain" />
-        {caption.trim() && (
-          <p className="mt-3 whitespace-pre-wrap text-sm text-neutral-800">{caption}</p>
-        )}
+        <img src={src} alt="" className="mx-auto max-h-[52vh] w-full rounded-lg bg-neutral-100 object-contain" />
+        <label htmlFor="insta-grid-caption" className="mt-3 block text-xs font-medium text-neutral-500">
+          Caption
+        </label>
+        <textarea
+          id="insta-grid-caption"
+          ref={fieldRef}
+          value={value}
+          onChange={(event) => queueCaption(event.target.value)}
+          onBlur={blurCaption}
+          rows={6}
+          placeholder="Caption to paste into Instagram"
+          className={TEXT_FIELD + " mt-1 min-h-28 resize-y"}
+        />
+        <div className="mt-1 flex min-h-4 items-start justify-between gap-3 text-xs">
+          <CaptionCount value={value} />
+          <p
+            className={"ml-auto shrink-0 " + (saving === "error" ? "text-red-700" : "text-neutral-400")}
+            aria-live="polite"
+          >
+            {saving === "saving" ? "Saving…" : saving === "saved" ? "Saved" : saving === "error" ? saveError || "Couldn't save" : ""}
+          </p>
+        </div>
         <div className="mt-3 flex justify-end gap-2">
-          {caption.trim() && <CopyButton text={caption} />}
+          <CopyButton text={value} />
           <button
-            ref={closeRef}
             type="button"
             onClick={onClose}
             className="rounded-lg border border-neutral-200 px-3 py-1.5 text-sm text-neutral-700 hover:bg-neutral-50"
@@ -410,7 +540,7 @@ function PostRow({
   post: InstaPost;
   onUpdated: (post: InstaPost) => void;
   onRemove: (post: InstaPost) => void;
-  onPreview: (src: string, caption: string) => void;
+  onPreview: (post: InstaPost, src: string) => void;
   onUnauthorized: () => void;
 }) {
   const [caption, setCaption] = useState(post.caption);
@@ -432,6 +562,13 @@ function PostRow({
       mounted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (post.caption === captionRef.current || captionRef.current !== saved.current) return;
+    setCaption(post.caption);
+    captionRef.current = post.caption;
+    saved.current = post.caption;
+  }, [post.caption]);
 
   useEffect(() => {
     return () => {
@@ -560,7 +697,7 @@ function PostRow({
           busy={imageBusy}
           error={imageError}
           onFile={(file) => void attachImage(file)}
-          onPreview={src ? () => onPreview(src, captionRef.current) : undefined}
+          onPreview={src ? () => onPreview(post, src) : undefined}
         />
       </div>
       <div role="cell" className="min-w-0">
@@ -631,7 +768,7 @@ export function InstaSchedule() {
   const [loadId, setLoadId] = useState(0);
   const [view, setView] = useState<"grid" | "schedule">("schedule");
   const [notice, setNotice] = useState("");
-  const [lightbox, setLightbox] = useState<{ src: string; caption: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{ id: string; src: string } | null>(null);
   const closeLightbox = useCallback(() => setLightbox(null), []);
 
   const [caption, setCaption] = useState("");
@@ -705,6 +842,29 @@ export function InstaSchedule() {
       setPosts(orderBeforeDrag.current);
       setNotice("The order didn't save. Try the drag again.");
     }
+  }
+
+  function toggleUploaded(post: InstaPost) {
+    const status = post.status === "uploaded" ? "pending" : "uploaded";
+    applyPost({ ...post, status });
+    void (async () => {
+      const res = await fetch(`/api/admin/instagram/${post.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (unauthorized(res)) {
+        onUnauthorized();
+        return;
+      }
+      if (!res.ok) {
+        applyPost(post);
+        setNotice("That tick didn't save. Try it again.");
+        return;
+      }
+      const data = (await res.json()) as { post: InstaPost };
+      applyPost(data.post);
+    })();
   }
 
   function movePost(fromId: string, toId: string) {
@@ -844,9 +1004,6 @@ export function InstaSchedule() {
               busy={imageBusy}
               error={imageError}
               onFile={(file) => void takeComposerFile(file)}
-              onPreview={
-                preview ? () => setLightbox({ src: preview.url, caption }) : undefined
-              }
               onClear={clearPreview}
             />
           </div>
@@ -921,8 +1078,9 @@ export function InstaSchedule() {
       <div id="insta-panel-grid" role="tabpanel" aria-labelledby="insta-tab-grid" hidden={view !== "grid"} className="mt-4">
         <ProfileGrid
           posts={posts}
-          onPreview={(src, text) => setLightbox({ src, caption: text })}
+          onPreview={(post, src) => setLightbox({ id: post.id, src })}
           onMove={movePost}
+          onToggleUploaded={toggleUploaded}
         />
       </div>
 
@@ -954,14 +1112,23 @@ export function InstaSchedule() {
                 onUpdated={applyPost}
                 onRemove={removePost}
                 onUnauthorized={onUnauthorized}
-                onPreview={(src, text) => setLightbox({ src, caption: text })}
+                onPreview={(post, src) => setLightbox({ id: post.id, src })}
               />
             ))
           )}
         </section>
       </div>
 
-      {lightbox && <Lightbox src={lightbox.src} caption={lightbox.caption} onClose={closeLightbox} />}
+      {lightbox && (
+        <Lightbox
+          postId={lightbox.id}
+          src={lightbox.src}
+          caption={posts.find((post) => post.id === lightbox.id)?.caption ?? ""}
+          onClose={closeLightbox}
+          onSaved={applyPost}
+          onUnauthorized={onUnauthorized}
+        />
+      )}
     </div>
   );
 }
