@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/format";
 import type {
   AnalyticsReport,
   CountStat,
+  CvReviewStats,
   JobStat,
   NameCount,
   ReturnVisit,
@@ -52,7 +53,17 @@ const BAR_COLORS = [
   "#f6d0a8",
 ];
 
-function Bars({ rows, total, empty }: { rows: NameCount[]; total: number; empty: string }) {
+function Bars({
+  rows,
+  total,
+  empty,
+  withCount = false,
+}: {
+  rows: NameCount[];
+  total: number;
+  empty: string;
+  withCount?: boolean;
+}) {
   const [hovered, setHovered] = useState<string | null>(null);
   if (rows.length === 0 || total === 0) {
     return (
@@ -63,6 +74,7 @@ function Bars({ rows, total, empty }: { rows: NameCount[]; total: number; empty:
   }
   const bars = rows.map((row, index) => ({
     label: row.label,
+    users: row.users,
     percent: Math.round((row.users / total) * 100),
     color: BAR_COLORS[index % BAR_COLORS.length],
   }));
@@ -70,6 +82,7 @@ function Bars({ rows, total, empty }: { rows: NameCount[]; total: number; empty:
   if (total > counted) {
     bars.push({
       label: "Other",
+      users: total - counted,
       percent: Math.round(((total - counted) / total) * 100),
       color: BAR_COLORS[bars.length % BAR_COLORS.length],
     });
@@ -91,7 +104,9 @@ function Bars({ rows, total, empty }: { rows: NameCount[]; total: number; empty:
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: bar.color }} />
               {bar.label}
             </span>
-            <span style={{ color: PINK_MUTED }}>{bar.percent}%</span>
+            <span style={{ color: PINK_MUTED }}>
+              {withCount ? `${bar.users} · ${bar.percent}%` : `${bar.percent}%`}
+            </span>
           </div>
           <div
             className="h-3 rounded-full"
@@ -349,6 +364,11 @@ function VisitorsView({ report }: { report: AnalyticsReport }) {
         />
         <Stat label="Average time on the site" value={formatTime(visitors.averageSeconds)} />
       </section>
+      <CvReviewPanel
+        stats={visitors.cvReview}
+        audienceCount={visitors.count}
+        audienceLabel="visitors"
+      />
       <TrendChart
         points={visitors.trend}
         unit={report.trendUnit}
@@ -384,6 +404,7 @@ function UsersView({ report }: { report: AnalyticsReport }) {
         />
         <Stat label="Average time on the site" value={formatTime(users.averageSeconds)} />
       </section>
+      <CvReviewPanel stats={users.cvReview} audienceCount={users.count} audienceLabel="users" />
       <TrendChart
         points={users.trend}
         unit={report.trendUnit}
@@ -592,6 +613,107 @@ function BusinessesView({ report }: { report: AnalyticsReport }) {
         />
       </section>
     </>
+  );
+}
+
+function CvReviewPanel({
+  stats,
+  audienceCount,
+  audienceLabel,
+}: {
+  stats: CvReviewStats;
+  audienceCount: number;
+  audienceLabel: "visitors" | "users";
+}) {
+  const opened = stats.opened;
+  const submittedDetail =
+    stats.submitted.error
+      ? stats.submitted.error
+      : opened > 0
+        ? `${stats.submitted.percent}% of ${opened} who opened the form`
+        : stats.submitted.users > 0
+          ? `${stats.submitted.percent}% of ${audienceCount} ${audienceLabel}`
+          : "No forms sent in these dates";
+  const viewedDetail = stats.viewedOnly.error
+    ? stats.viewedOnly.error
+    : opened > 0
+      ? `${stats.viewedOnly.percent}% of ${opened} who opened the form`
+      : "Nobody opened the form in these dates";
+
+  return (
+    <Panel title="CV review">
+      <p className="mb-4 text-sm" style={{ color: PINK_MUTED }}>
+        Clicked is the free or paid button. Submitted and viewed without submitting split everyone
+        who opened the form.
+      </p>
+      <section className="grid gap-3 sm:grid-cols-3">
+        <CountCard
+          label="Clicked free or paid"
+          stat={stats.clicked}
+          whole={audienceCount}
+          wholeLabel={audienceLabel}
+        />
+        <Stat
+          label="Submitted the form"
+          value={stats.submitted.error ? "—" : String(stats.submitted.users)}
+          detail={submittedDetail}
+        />
+        <Stat
+          label="Viewed the form, didn't submit"
+          value={stats.viewedOnly.error ? "—" : String(stats.viewedOnly.users)}
+          detail={viewedDetail}
+        />
+      </section>
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <CountryBlock
+          title="Countries of people who clicked"
+          rows={stats.countriesClicked}
+          total={stats.clicked.users}
+          empty="No free or paid clicks in these dates."
+        />
+        <CountryBlock
+          title="Countries of people who submitted"
+          rows={stats.countriesSubmitted}
+          total={stats.submitted.users}
+          empty={
+            stats.submitted.users
+              ? "Country appears as new reviews are sent."
+              : "No forms sent in these dates."
+          }
+        />
+        <CountryBlock
+          title="Countries of people who viewed and didn't submit"
+          rows={stats.countriesViewedOnly}
+          total={stats.viewedOnly.users}
+          empty={
+            stats.viewedOnly.users
+              ? "Country appears as new reviews are sent."
+              : "Nobody viewed the form and left it in these dates."
+          }
+        />
+      </div>
+    </Panel>
+  );
+}
+
+function CountryBlock({
+  title,
+  rows,
+  total,
+  empty,
+}: {
+  title: string;
+  rows: NameCount[];
+  total: number;
+  empty: string;
+}) {
+  return (
+    <div>
+      <h3 className="mb-3 text-sm font-semibold" style={{ color: PINK_DEEP }}>
+        {title}
+      </h3>
+      <Bars rows={rows} total={total} empty={empty} withCount />
+    </div>
   );
 }
 

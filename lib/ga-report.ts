@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { countReviewSubmissions } from "@/lib/cv-reviews";
 import { getAdminJobs, type Job } from "@/lib/jobs";
 
 export type NameCount = { label: string; users: number };
@@ -37,6 +38,17 @@ export type TrendPoint = {
 
 export type TrendUnit = "day" | "hour";
 
+export type CvReviewStats = {
+  clicked: CountStat;
+  submitted: CountStat;
+  viewedOnly: CountStat;
+  opened: number;
+  countriesClicked: NameCount[];
+  countriesSubmitted: NameCount[];
+  countriesViewedOnly: NameCount[];
+  error?: string;
+};
+
 export type AnalyticsReport = {
   start: string;
   end: string;
@@ -55,6 +67,7 @@ export type AnalyticsReport = {
     alertClicksError?: string;
     trend: TrendPoint[];
     trendError?: string;
+    cvReview: CvReviewStats;
   };
   users: {
     count: number;
@@ -65,6 +78,7 @@ export type AnalyticsReport = {
     error?: string;
     trend: TrendPoint[];
     trendError?: string;
+    cvReview: CvReviewStats;
   };
   businesses: {
     visitors: number;
@@ -594,6 +608,224 @@ function engagementSeconds(report: GaReport | undefined, users: number) {
   return Math.round(total / users);
 }
 
+function eventIs(name: string) {
+  return {
+    filter: {
+      fieldName: "eventName",
+      stringFilter: { matchType: "EXACT", value: name },
+    },
+  };
+}
+
+function eventIsOneOf(names: string[]) {
+  return {
+    filter: {
+      fieldName: "eventName",
+      inListFilter: { values: names, caseSensitive: false },
+    },
+  };
+}
+
+function pageLocationContains(value: string) {
+  return {
+    filter: {
+      fieldName: "pageLocation",
+      stringFilter: { matchType: "CONTAINS", value, caseSensitive: false },
+    },
+  };
+}
+
+function tierFormOpen() {
+  return {
+    andGroup: {
+      expressions: [
+        eventIs("page_view"),
+        pagePath("/cv-review/start"),
+        {
+          orGroup: {
+            expressions: [pageLocationContains("tier=quick"), pageLocationContains("tier=full")],
+          },
+        },
+      ],
+    },
+  };
+}
+
+function formViewed() {
+  return {
+    orGroup: {
+      expressions: [
+        eventIsOneOf(["cv_review_view", "cv_review_view_user"]),
+        { andGroup: { expressions: [eventIs("page_view"), pagePath("/cv-review/start")] } },
+      ],
+    },
+  };
+}
+
+type CvReviewRaw = {
+  clicked: number;
+  opened: number;
+  countriesClicked: NameCount[];
+  countriesOpened: NameCount[];
+  countriesSubmitted: NameCount[];
+  error?: string;
+};
+
+function emptyCvRaw(error?: string): CvReviewRaw {
+  return {
+    clicked: 0,
+    opened: 0,
+    countriesClicked: [],
+    countriesOpened: [],
+    countriesSubmitted: [],
+    error,
+  };
+}
+
+function subtractCountries(opened: NameCount[], submitted: NameCount[]): NameCount[] {
+  const sent = new Map(submitted.map((row) => [row.label, row.users]));
+  return opened
+    .map((row) => ({
+      label: row.label,
+      users: Math.max(0, row.users - (sent.get(row.label) ?? 0)),
+    }))
+    .filter((row) => row.users > 0)
+    .sort((a, b) => b.users - a.users);
+}
+
+function buildCvReviewStats(
+  raw: CvReviewRaw,
+  submitted: number,
+  audience: number,
+  submitError?: string
+): CvReviewStats {
+  const opened = raw.opened;
+  const left = submitError ? 0 : Math.max(0, opened - submitted);
+  return {
+    clicked: {
+      users: raw.clicked,
+      percent: percent(raw.clicked, audience),
+      error: raw.error,
+    },
+    submitted: {
+      users: submitError ? 0 : submitted,
+      percent: submitError ? 0 : opened ? percent(submitted, opened) : percent(submitted, audience),
+      error: submitError,
+    },
+    viewedOnly: {
+      users: left,
+      percent: submitError || !opened ? 0 : percent(left, opened),
+      error: submitError,
+    },
+    opened,
+    countriesClicked: raw.countriesClicked,
+    countriesSubmitted: raw.countriesSubmitted,
+    countriesViewedOnly:
+      submitError || (submitted > 0 && raw.countriesSubmitted.length === 0)
+        ? []
+        : subtractCountries(raw.countriesOpened, raw.countriesSubmitted),
+    error: raw.error || submitError,
+  };
+}
+
+function cvAudienceReports(
+  dateRanges: { startDate: string; endDate: string }[],
+  clickFilter: Record<string, unknown>,
+  viewFilter: Record<string, unknown>,
+  submitFilter: Record<string, unknown>,
+  countryFilter?: Record<string, unknown>,
+  hourFilter?: Record<string, unknown>
+) {
+  const scoped = (filter: Record<string, unknown>) =>
+    combineFilters(filter, countryFilter, hourFilter);
+  const countryReport = (filter: Record<string, unknown>) => ({
+    dateRanges,
+    dimensions: [{ name: "country" }],
+    metrics: [{ name: "activeUsers" }],
+    dimensionFilter: scoped(filter),
+    orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
+    limit: "8",
+  });
+  return [
+    { dateRanges, metrics: [{ name: "activeUsers" }], dimensionFilter: scoped(clickFilter) },
+    countryReport(clickFilter),
+    { dateRanges, metrics: [{ name: "activeUsers" }], dimensionFilter: scoped(viewFilter) },
+    countryReport(viewFilter),
+    countryReport(submitFilter),
+  ];
+}
+
+function readCvRaw(reports: GaReport[] | undefined, error?: string): CvReviewRaw {
+  if (error || !reports) return emptyCvRaw(error);
+  const total = (report: GaReport | undefined) =>
+    metricValue(report, report?.rows?.[0], "activeUsers");
+  return {
+    clicked: total(reports[0]),
+    opened: total(reports[2]),
+    countriesClicked: nameCounts(reports[1], "country"),
+    countriesOpened: nameCounts(reports[3], "country"),
+    countriesSubmitted: nameCounts(reports[4], "country"),
+  };
+}
+
+async function loadCvReviewStats(
+  propertyId: string,
+  token: string,
+  dateRanges: { startDate: string; endDate: string }[],
+  countryFilter: Record<string, unknown> | undefined,
+  hourFilter: Record<string, unknown> | undefined,
+  start: string,
+  end: string
+): Promise<{
+  visitors: CvReviewRaw;
+  users: CvReviewRaw;
+  submitted: { all: number; signedIn: number } | Error;
+}> {
+  const visitorReports = runReports(
+    propertyId,
+    token,
+    cvAudienceReports(
+      dateRanges,
+      {
+        orGroup: {
+          expressions: [eventIsOneOf(["cv_review_click", "cv_review_click_user"]), tierFormOpen()],
+        },
+      },
+      formViewed(),
+      eventIsOneOf(["cv_review_submit", "cv_review_submit_user"]),
+      countryFilter,
+      hourFilter
+    )
+  ).catch((error: unknown) => asError(error, "CV review visits could not be loaded."));
+  const userReports = runReports(
+    propertyId,
+    token,
+    cvAudienceReports(
+      dateRanges,
+      eventIs("cv_review_click_user"),
+      eventIs("cv_review_view_user"),
+      eventIs("cv_review_submit_user"),
+      countryFilter,
+      hourFilter
+    )
+  ).catch((error: unknown) => asError(error, "CV review visits could not be loaded."));
+  const submissions = countReviewSubmissions(start, end).catch((error: unknown) =>
+    asError(error, "CV review submissions could not be loaded.")
+  );
+
+  const [visitorResult, userResult, submitted] = await Promise.all([
+    visitorReports,
+    userReports,
+    submissions,
+  ]);
+  return {
+    visitors:
+      visitorResult instanceof Error ? emptyCvRaw(visitorResult.message) : readCvRaw(visitorResult),
+    users: userResult instanceof Error ? emptyCvRaw(userResult.message) : readCvRaw(userResult),
+    submitted,
+  };
+}
+
 export async function getAnalyticsReport(
   start: string,
   end: string,
@@ -621,6 +853,15 @@ export async function getAnalyticsReport(
   }
   const dateRanges = [{ startDate: start, endDate: end }];
   const countryFilter = options?.excludeGreece ? withoutGreece() : undefined;
+  const cvReviewPromise = loadCvReviewStats(
+    creds.propertyId,
+    token,
+    dateRanges,
+    countryFilter,
+    hourFilter,
+    start,
+    end
+  );
   const visitorFilter = combineFilters(countryFilter, hourFilter);
   const eventFilter = combineFilters(
     {
@@ -881,6 +1122,11 @@ export async function getAnalyticsReport(
     rolesData instanceof Error || jobsList instanceof Error
       ? []
       : buildRoleStats(jobsList, roleViewsByPathReport, roleApplyByPathReport);
+  const cvReview = await cvReviewPromise;
+  const submitError = cvReview.submitted instanceof Error ? cvReview.submitted.message : undefined;
+  const sent = cvReview.submitted instanceof Error ? { all: 0, signedIn: 0 } : cvReview.submitted;
+  const visitorCv = buildCvReviewStats(cvReview.visitors, sent.all, visitors, submitError);
+  const userCv = buildCvReviewStats(cvReview.users, sent.signedIn, userCount, submitError);
   return {
     start,
     end,
@@ -907,6 +1153,7 @@ export async function getAnalyticsReport(
       alertClicksError: alertClicks instanceof Error ? alertClicks.message : undefined,
       trend: trendFailed ? [] : trend.visitors,
       trendError: trendFailed ? trend.message : undefined,
+      cvReview: visitorCv,
     },
     users: {
       count: userCount,
@@ -928,6 +1175,7 @@ export async function getAnalyticsReport(
             : undefined,
       trend: trendFailed ? [] : trend.users,
       trendError: trendFailed ? trend.message : undefined,
+      cvReview: userCv,
     },
     businesses: {
       visitors: hiringVisitors,

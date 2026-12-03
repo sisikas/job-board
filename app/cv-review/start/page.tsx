@@ -33,6 +33,7 @@ export default async function CvReviewStartPage({
             initialTier={initialTier}
             initialEmail={initialEmail}
             initialPaid={paid === "1"}
+            signedIn={Boolean(user)}
           />
         </div>
       </main>

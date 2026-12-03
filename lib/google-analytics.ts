@@ -101,6 +101,33 @@ export function trackApplyClick(method: string) {
   });
 }
 
+function cvReviewEvent(action: "click" | "view" | "submit", signedIn: boolean) {
+  return `cv_review_${action}${signedIn ? "_user" : ""}`;
+}
+
+export function trackCvReviewClick(tier: "quick" | "full", signedIn: boolean) {
+  trackGaEvent(cvReviewEvent("click", signedIn), {
+    page_path: location.pathname,
+    page_location: publicUrl(location.href),
+    tier,
+  });
+}
+
+export function trackCvReviewView(signedIn: boolean) {
+  trackGaEvent(cvReviewEvent("view", signedIn), {
+    page_path: location.pathname,
+    page_location: publicUrl(location.href),
+  });
+}
+
+export function trackCvReviewSubmit(signedIn: boolean) {
+  trackGaEvent(cvReviewEvent("submit", signedIn), {
+    page_path: location.pathname,
+    page_location: publicUrl(location.href),
+    transport_type: "beacon",
+  });
+}
+
 export function trackPageView(path: string) {
   if (lastPage === path) return;
   lastPage = path;

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Confetti } from "@/components/PostJobThanks";
+import { trackCvReviewClick, trackCvReviewSubmit, trackCvReviewView } from "@/lib/google-analytics";
 import {
   cleanInstagramHandle,
   CV_MAX_BYTES,
@@ -39,10 +40,12 @@ export function CvReviewStartForm({
   initialTier = "full",
   initialEmail = "",
   initialPaid = false,
+  signedIn = false,
 }: {
   initialTier?: ReviewTier;
   initialEmail?: string;
   initialPaid?: boolean;
+  signedIn?: boolean;
 }) {
   const [name, setName] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -63,6 +66,11 @@ export function CvReviewStartForm({
   );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (initialPaid) return;
+    trackCvReviewView(signedIn);
+  }, [initialPaid, signedIn]);
 
   const cleanedHandle = cleanInstagramHandle(igRaw);
 
@@ -138,6 +146,8 @@ export function CvReviewStartForm({
         setError(body.error || "Could not send your review request. Please try again.");
         return;
       }
+
+      trackCvReviewSubmit(signedIn);
 
       if (tier === "full" && STRIPE_CV_REVIEW_URL) {
         const url = new URL(STRIPE_CV_REVIEW_URL);
@@ -273,7 +283,10 @@ export function CvReviewStartForm({
                 key={option.value}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setTier(option.value)}
+                onClick={() => {
+                  setTier(option.value);
+                  trackCvReviewClick(option.value, signedIn);
+                }}
                 className="rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer"
                 style={
                   active

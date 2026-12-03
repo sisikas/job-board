@@ -459,6 +459,28 @@ export async function getCvPromoForUser(userId: string): Promise<CvPromoKind> {
   return "quiet";
 }
 
+/** Distinct people who sent a CV review form between two inclusive dates (UTC). */
+export async function countReviewSubmissions(
+  start: string,
+  end: string
+): Promise<{ all: number; signedIn: number }> {
+  await ensureReviewTables();
+  const from = new Date(`${start}T00:00:00.000Z`);
+  const to = new Date(`${end}T00:00:00.000Z`);
+  to.setUTCDate(to.getUTCDate() + 1);
+  const rows = await getSql()<{ all_count: number; signed_in: number }[]>`
+    SELECT
+      COUNT(DISTINCT lower(email))::int AS all_count,
+      COUNT(DISTINCT lower(email)) FILTER (WHERE user_id IS NOT NULL)::int AS signed_in
+    FROM reviews
+    WHERE created_at >= ${from} AND created_at < ${to}
+  `;
+  return {
+    all: Number(rows[0]?.all_count ?? 0),
+    signedIn: Number(rows[0]?.signed_in ?? 0),
+  };
+}
+
 export async function listReviews(): Promise<ReviewSummary[]> {
   await ensureReviewTables();
   await maybePurgeExpired();

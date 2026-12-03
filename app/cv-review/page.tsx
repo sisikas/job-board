@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { InstagramLink } from "@/components/InstagramLink";
+import { CvReviewChoiceLink } from "@/components/CvReviewChoiceLink";
+import { hasSessionCookie } from "@/lib/users";
 
 export const metadata: Metadata = {
   title: "CV & Instagram review — The Good Sort",
@@ -25,7 +27,8 @@ const COLORS = {
   amberSoft: "#F8EBD2",
 } as const;
 
-export default function CvReviewLandingPage() {
+export default async function CvReviewLandingPage() {
+  const signedIn = await hasSessionCookie();
   return (
     <div
       className="flex-1 flex flex-col"
@@ -137,8 +140,9 @@ export default function CvReviewLandingPage() {
                 <li>Back within a week</li>
               </ul>
               <div className="pt-1">
-                <Link
-                  href="/cv-review/start?tier=quick"
+                <CvReviewChoiceLink
+                  tier="quick"
+                  signedIn={signedIn}
                   className="inline-flex items-center rounded-full px-5 py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
                   style={{
                     background: COLORS.panel,
@@ -147,7 +151,7 @@ export default function CvReviewLandingPage() {
                   }}
                 >
                   Choose quick look
-                </Link>
+                </CvReviewChoiceLink>
               </div>
             </div>
 
@@ -185,13 +189,14 @@ export default function CvReviewLandingPage() {
                 <li>One free re-check after edits</li>
               </ul>
               <div className="pt-1">
-                <Link
-                  href="/cv-review/start?tier=full"
+                <CvReviewChoiceLink
+                  tier="full"
+                  signedIn={signedIn}
                   className="inline-flex items-center rounded-full px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
                   style={{ background: COLORS.green }}
                 >
                   Choose full review
-                </Link>
+                </CvReviewChoiceLink>
               </div>
             </div>
           </section>
