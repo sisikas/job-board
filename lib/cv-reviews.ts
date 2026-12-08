@@ -4,6 +4,7 @@ import { getAllJobs, type Job } from "@/lib/jobs";
 import {
   cleanInstagramHandle,
   MAX_REVIEW_SCREENSHOTS,
+  ARCHIVE_RETENTION_DAYS,
   RETENTION_DAYS_AFTER_SENT,
   type ImageTag,
   type NotesMatchedJob,
@@ -31,6 +32,9 @@ export * from "@/lib/cv-review-shared";
  *   review's status becomes `'sent'` (`sent_at`), `purgeExpiredReviewFiles()`
  *   deletes its `review_images` rows and clears `cv_bytes` (marking
  *   `files_deleted_at`), so private files are not kept longer than 30 days.
+ * - Delete moves a review to the Archive tab (`archived_at`). After
+ *   `ARCHIVE_RETENTION_DAYS` (7), `purgeArchivedReviews()` deletes the row
+ *   and its screenshots.
  */
 
 export type CreateReviewInput = {
@@ -105,6 +109,7 @@ type ReviewRow = {
   updated_at: Date | string;
   sent_at: Date | string | null;
   files_deleted_at: Date | string | null;
+  archived_at: Date | string | null;
 };
 
 type ReviewImageRow = {
@@ -151,7 +156,8 @@ export function ensureReviewTables(): Promise<void> {
           created_at         timestamptz NOT NULL DEFAULT now(),
           updated_at         timestamptz NOT NULL DEFAULT now(),
           sent_at            timestamptz,
-          files_deleted_at   timestamptz
+          files_deleted_at   timestamptz,
+          archived_at        timestamptz
         )
       `;
       await sql`
@@ -181,6 +187,12 @@ export function ensureReviewTables(): Promise<void> {
         ON review_images (review_id, slot ASC)
       `;
       await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS user_id text`;
+      await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS archived_at timestamptz`;
+      await sql`
+        CREATE INDEX IF NOT EXISTS reviews_archived_idx
+        ON reviews (archived_at)
+        WHERE archived_at IS NOT NULL
+      `;
       await sql`
         CREATE INDEX IF NOT EXISTS reviews_user_created_idx
         ON reviews (user_id, created_at DESC)
@@ -224,11 +236,24 @@ export async function purgeExpiredReviewFiles(): Promise<number> {
   return ids.length;
 }
 
+/** Deletes reviews that have been on the Archive tab for 7 days. */
+export async function purgeArchivedReviews(): Promise<number> {
+  await ensureReviewTables();
+  const rows = await getSql()<{ id: string }[]>`
+    DELETE FROM reviews
+    WHERE archived_at IS NOT NULL
+      AND archived_at <= now() - (${ARCHIVE_RETENTION_DAYS} * interval '1 day')
+    RETURNING id
+  `;
+  return rows.length;
+}
+
 async function maybePurgeExpired(): Promise<void> {
   const now = Date.now();
   if (now - lastPurgeCheckMs < 60 * 60 * 1000) return;
   lastPurgeCheckMs = now;
   await purgeExpiredReviewFiles().catch(() => {});
+  await purgeArchivedReviews().catch(() => {});
 }
 
 function stamp(value: Date | string): string {
@@ -370,6 +395,7 @@ function rowToSummary(row: ReviewRow): ReviewSummary {
     updatedAt: stamp(row.updated_at),
     sentAt: optionalStamp(row.sent_at),
     filesDeletedAt: optionalStamp(row.files_deleted_at),
+    archivedAt: optionalStamp(row.archived_at),
   };
 }
 
@@ -436,7 +462,7 @@ export async function createReview(input: CreateReviewInput): Promise<ReviewSumm
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at
   `;
   return rowToSummary(rows[0]);
 }
@@ -450,6 +476,7 @@ export async function getCvPromoForUser(userId: string): Promise<CvPromoKind> {
     SELECT status, sent_at
     FROM reviews
     WHERE user_id = ${userId}
+      AND archived_at IS NULL
     ORDER BY created_at DESC
   `;
   if (rows.length === 0) return "nudge";
@@ -492,8 +519,9 @@ export async function listReviews(): Promise<ReviewSummary[]> {
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, NULL::jsonb AS notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at
     FROM reviews
+    WHERE archived_at IS NULL
     ORDER BY
       CASE status
         WHEN 'new' THEN 0
@@ -518,7 +546,7 @@ export async function getReview(id: string): Promise<ReviewDetail | null> {
         cv_filename, cv_mime, cv_size,
         rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
         instagram_bio, reviewer_note, notes_doc,
-        created_at, updated_at, sent_at, files_deleted_at
+        created_at, updated_at, sent_at, files_deleted_at, archived_at
       FROM reviews
       WHERE id = ${id}
       LIMIT 1
@@ -609,6 +637,62 @@ export async function updateReview(
   `;
 
   return getReview(id);
+}
+
+export async function listArchivedReviews(): Promise<ReviewSummary[]> {
+  await ensureReviewTables();
+  await maybePurgeExpired();
+  const rows = await getSql()<ReviewRow[]>`
+    SELECT
+      id, name, email, role_wanted, location, instagram_handle, no_instagram,
+      tier, question, status, (cv_bytes IS NOT NULL) AS has_cv,
+      cv_filename, cv_mime, cv_size,
+      rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
+      instagram_bio, reviewer_note, NULL::jsonb AS notes_doc,
+      created_at, updated_at, sent_at, files_deleted_at, archived_at
+    FROM reviews
+    WHERE archived_at IS NOT NULL
+    ORDER BY archived_at DESC
+  `;
+  return rows.map(rowToSummary);
+}
+
+export async function countArchivedReviews(): Promise<number> {
+  await ensureReviewTables();
+  const rows = await getSql()<{ n: number }[]>`
+    SELECT COUNT(*)::int AS n
+    FROM reviews
+    WHERE archived_at IS NOT NULL
+  `;
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** Moves a review onto the Archive tab. A second delete does not reset the 7-day clock. */
+export async function archiveReview(id: string): Promise<boolean> {
+  if (!isValidUuid(id)) return false;
+  await ensureReviewTables();
+  const rows = await getSql()<{ id: string }[]>`
+    UPDATE reviews
+    SET archived_at = COALESCE(archived_at, now()),
+        updated_at = now()
+    WHERE id = ${id}
+    RETURNING id
+  `;
+  return rows.length > 0;
+}
+
+export async function restoreReview(id: string): Promise<boolean> {
+  if (!isValidUuid(id)) return false;
+  await ensureReviewTables();
+  const rows = await getSql()<{ id: string }[]>`
+    UPDATE reviews
+    SET archived_at = NULL,
+        updated_at = now()
+    WHERE id = ${id}
+      AND archived_at IS NOT NULL
+    RETURNING id
+  `;
+  return rows.length > 0;
 }
 
 export async function deleteReview(id: string): Promise<boolean> {

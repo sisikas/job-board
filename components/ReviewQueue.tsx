@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { ReviewStatus, ReviewSummary } from "@/lib/cv-review-shared";
+import { ARCHIVE_RETENTION_DAYS, type ReviewStatus, type ReviewSummary } from "@/lib/cv-review-shared";
 
 const COLORS = {
   page: "#F6E9BE",
@@ -92,7 +92,7 @@ export function ReviewQueue({
   const [items, setItems] = useState(reviews);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
   const nowMs = useMemo(() => {
     const parsed = Date.parse(renderedAtIso);
@@ -140,21 +140,25 @@ export function ReviewQueue({
 
   async function removeReview(review: ReviewSummary) {
     setRemovingId(review.id);
-    setNotice("");
+    setNotice(null);
     try {
       const res = await fetch(`/api/admin/reviews/${review.id}`, { method: "DELETE" });
       if (res.status === 401) {
-        setNotice("Log in again, then delete the review.");
+        setNotice({ text: "Log in again, then delete the review.", tone: "error" });
         return;
       }
       if (!res.ok) {
-        setNotice("That review is still here. Try deleting it again.");
+        setNotice({ text: "That review is still here. Try deleting it again.", tone: "error" });
         return;
       }
       setItems((prev) => prev.filter((item) => item.id !== review.id));
       setConfirmId(null);
+      setNotice({
+        text: `Moved to Archive. It stays there for ${ARCHIVE_RETENTION_DAYS} days.`,
+        tone: "ok",
+      });
     } catch {
-      setNotice("That review is still here. Try deleting it again.");
+      setNotice({ text: "That review is still here. Try deleting it again.", tone: "error" });
     } finally {
       setRemovingId(null);
     }
@@ -232,9 +236,13 @@ export function ReviewQueue({
       {notice && (
         <p
           className="rounded-2xl px-4 py-3 text-sm font-semibold"
-          style={{ background: COLORS.redSoft, color: COLORS.red }}
+          style={
+            notice.tone === "ok"
+              ? { background: COLORS.greenSoft, color: COLORS.green }
+              : { background: COLORS.redSoft, color: COLORS.red }
+          }
         >
-          {notice}
+          {notice.text}
         </p>
       )}
 
@@ -395,7 +403,7 @@ export function ReviewQueue({
                         className="text-xs font-bold disabled:opacity-50"
                         style={{ color: COLORS.red }}
                       >
-                        {removing ? "Deleting…" : "Delete"}
+                        {removing ? "Archiving…" : "Archive"}
                       </button>
                       <button
                         type="button"

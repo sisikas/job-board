@@ -5,6 +5,8 @@
  */
 
 export const RETENTION_DAYS_AFTER_SENT = 30;
+/** How long a deleted review stays on the Archive tab before it is removed. */
+export const ARCHIVE_RETENTION_DAYS = 7;
 export const MAX_REVIEW_SCREENSHOTS = 9;
 // Kept under Vercel's 4.5 MB serverless request payload cap.
 export const CV_MAX_BYTES = 4 * 1024 * 1024;
@@ -79,6 +81,8 @@ export type ReviewSummary = {
   updatedAt: string;
   sentAt: string | null;
   filesDeletedAt: string | null;
+  /** Set when Delete moved this review to the Archive tab. */
+  archivedAt: string | null;
 };
 
 export type ReviewDetail = ReviewSummary & {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ARCHIVE_RETENTION_DAYS,
   MAX_REVIEW_SCREENSHOTS,
   RETENTION_DAYS_AFTER_SENT,
   type ImageTag,
@@ -372,11 +373,11 @@ export function ReviewDesk({ initialReview }: { initialReview: ReviewDetail }) {
       {/* Top nav + chef header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/admin/reviews"
+          href={initialReview.archivedAt ? "/admin/reviews/archive" : "/admin/reviews"}
           className="text-sm font-medium underline underline-offset-4"
           style={{ color: COLORS.muted }}
         >
-          &larr; Back to review queue
+          {initialReview.archivedAt ? "← Back to archive" : "← Back to review queue"}
         </Link>
         <Link
           href={`/admin/reviews/${initialReview.id}/notes`}
@@ -396,6 +397,11 @@ export function ReviewDesk({ initialReview }: { initialReview: ReviewDetail }) {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: COLORS.ink }}>
             {initialReview.name}
           </h1>
+          {initialReview.archivedAt && (
+            <p className="mt-1 text-[13px] font-semibold" style={{ color: COLORS.amber }}>
+              In the archive. Removed {ARCHIVE_RETENTION_DAYS} days after it was deleted.
+            </p>
+          )}
           <p className="mt-0.5 text-[13px]" style={{ color: COLORS.muted }}>
             {initialReview.roleWanted} &middot; {initialReview.location} &middot;{" "}
             <span

@@ -1,7 +1,13 @@
 import { redirect } from "next/navigation";
 import { isAuthed } from "@/lib/auth";
-import { listReviews, RETENTION_DAYS_AFTER_SENT } from "@/lib/cv-reviews";
+import {
+  ARCHIVE_RETENTION_DAYS,
+  countArchivedReviews,
+  listReviews,
+  RETENTION_DAYS_AFTER_SENT,
+} from "@/lib/cv-reviews";
 import { ReviewQueue } from "@/components/ReviewQueue";
+import { ReviewsSectionNav } from "@/components/ReviewsSectionNav";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "CV reviews — Admin" };
@@ -12,6 +18,7 @@ export default async function AdminReviewsPage() {
   }
 
   const reviews = await listReviews();
+  const archiveCount = await countArchivedReviews();
 
   return (
     <div className="flex-1" style={{ background: "#F6E9BE", color: "#211C14" }}>
@@ -22,12 +29,14 @@ export default async function AdminReviewsPage() {
               CV reviews
             </h1>
             <p className="mt-0.5 text-xs sm:text-sm" style={{ color: "#8A7F68" }}>
-              Private CVs and post screenshots are automatically deleted {RETENTION_DAYS_AFTER_SENT}{" "}
-              days after a review is marked Sent.
+              Delete moves a review to Archive for {ARCHIVE_RETENTION_DAYS} days, then removes it.
+              Private CVs and post screenshots are also deleted {RETENTION_DAYS_AFTER_SENT} days
+              after a review is marked Sent.
             </p>
           </div>
         </div>
 
+        <ReviewsSectionNav current="queue" archiveCount={archiveCount} />
         <ReviewQueue reviews={reviews} renderedAtIso={new Date().toISOString()} />
       </main>
     </div>
