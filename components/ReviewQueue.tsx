@@ -51,6 +51,25 @@ function formatWaiting(review: ReviewSummary, nowMs: number): { label: string; o
   return { label: `${days} days`, overdue: days >= 5 };
 }
 
+function tierPillStyle(tier: ReviewSummary["tier"]): { bg: string; fg: string; label: string } {
+  if (tier === "quick") {
+    return { bg: COLORS.greenSoft, fg: COLORS.green, label: "FREE" };
+  }
+  return { bg: COLORS.green, fg: "#fff", label: "PAID" };
+}
+
+function TierPill({ tier }: { tier: ReviewSummary["tier"] }) {
+  const pill = tierPillStyle(tier);
+  return (
+    <span
+      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
+      style={{ background: pill.bg, color: pill.fg }}
+    >
+      {pill.label}
+    </span>
+  );
+}
+
 function statusPillStyle(status: ReviewStatus): { bg: string; fg: string; label: string } {
   if (status === "in_review") {
     return { bg: COLORS.amberSoft, fg: COLORS.amber, label: "In review" };
@@ -70,6 +89,10 @@ export function ReviewQueue({
 }) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [fullOnly, setFullOnly] = useState(false);
+  const [items, setItems] = useState(reviews);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
 
   const nowMs = useMemo(() => {
     const parsed = Date.parse(renderedAtIso);
@@ -87,7 +110,7 @@ export function ReviewQueue({
     let turnaroundSumDays = 0;
     let turnaroundCount = 0;
 
-    for (const r of reviews) {
+    for (const r of items) {
       if (r.status === "new") newCount += 1;
       else if (r.status === "in_review") inReviewCount += 1;
       else if (r.status === "sent") {
@@ -113,24 +136,46 @@ export function ReviewQueue({
       turnaroundCount > 0 ? `${(turnaroundSumDays / turnaroundCount).toFixed(1)}d` : "—";
 
     return { newCount, inReviewCount, sentThisMonth, avgTurnaround };
-  }, [reviews, nowMs]);
+  }, [items, nowMs]);
+
+  async function removeReview(review: ReviewSummary) {
+    setRemovingId(review.id);
+    setNotice("");
+    try {
+      const res = await fetch(`/api/admin/reviews/${review.id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        setNotice("Log in again, then delete the review.");
+        return;
+      }
+      if (!res.ok) {
+        setNotice("That review is still here. Try deleting it again.");
+        return;
+      }
+      setItems((prev) => prev.filter((item) => item.id !== review.id));
+      setConfirmId(null);
+    } catch {
+      setNotice("That review is still here. Try deleting it again.");
+    } finally {
+      setRemovingId(null);
+    }
+  }
 
   const filtered = useMemo(() => {
-    return reviews.filter((r) => {
+    return items.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (fullOnly && r.tier !== "full") return false;
       return true;
     });
-  }, [reviews, statusFilter, fullOnly]);
+  }, [items, statusFilter, fullOnly]);
 
   const statusChips: { id: StatusFilter; label: string; count: number }[] = [
-    { id: "all", label: "All", count: reviews.length },
+    { id: "all", label: "All", count: items.length },
     { id: "new", label: "New", count: stats.newCount },
     { id: "in_review", label: "In review", count: stats.inReviewCount },
     {
       id: "sent",
       label: "Sent",
-      count: reviews.filter((r) => r.status === "sent").length,
+      count: items.filter((r) => r.status === "sent").length,
     },
   ];
 
@@ -183,6 +228,15 @@ export function ReviewQueue({
           </span>
         </div>
       </div>
+
+      {notice && (
+        <p
+          className="rounded-2xl px-4 py-3 text-sm font-semibold"
+          style={{ background: COLORS.redSoft, color: COLORS.red }}
+        >
+          {notice}
+        </p>
+      )}
 
       {/* Filter chips */}
       <div className="flex flex-wrap items-center gap-2">
@@ -242,7 +296,7 @@ export function ReviewQueue({
             boxShadow: `inset 0 0 0 1.5px ${COLORS.line}`,
           }}
         >
-          {reviews.length === 0
+          {items.length === 0
             ? "No CV review requests yet. New submissions from /cv-review/start will appear here."
             : "No review requests match that filter."}
         </div>
@@ -253,12 +307,18 @@ export function ReviewQueue({
             const wait = formatWaiting(review, nowMs);
             const hasIg = !review.noInstagram && Boolean(review.instagramHandle);
 
+            const confirming = confirmId === review.id;
+            const removing = removingId === review.id;
+
             return (
-              <Link
+              <div
                 key={review.id}
-                href={`/admin/reviews/${review.id}`}
-                className="grid grid-cols-[1fr_auto] sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto_auto] items-center gap-3.5 rounded-[14px] px-4 py-3.5 transition-shadow hover:shadow-[0_8px_20px_-14px_rgba(33,28,20,0.4)]"
+                className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto_auto_auto] items-center gap-3.5 rounded-[14px] px-4 py-3.5 transition-shadow hover:shadow-[0_8px_20px_-14px_rgba(33,28,20,0.4)]"
                 style={{ background: COLORS.panel }}
+              >
+              <Link
+                href={`/admin/reviews/${review.id}`}
+                className="contents"
               >
                 <div className="min-w-0">
                   <div className="font-bold truncate" style={{ color: COLORS.ink }}>
@@ -266,10 +326,10 @@ export function ReviewQueue({
                   </div>
                   <div className="text-[13px] truncate" style={{ color: COLORS.muted }}>
                     {review.roleWanted} &middot; {review.location}
-                    {review.tier === "quick" ? " · Quick look" : ""}
                   </div>
                   {/* Mobile-only IG + status line */}
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden">
+                    <TierPill tier={review.tier} />
                     <span
                       className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
                       style={{ background: pill.bg, color: pill.fg }}
@@ -298,6 +358,7 @@ export function ReviewQueue({
                 </div>
 
                 <div className="hidden sm:flex items-center gap-1.5">
+                  <TierPill tier={review.tier} />
                   <span
                     className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap"
                     style={{ background: pill.bg, color: pill.fg }}
@@ -324,6 +385,41 @@ export function ReviewQueue({
                   {wait.label}
                 </div>
               </Link>
+                <div className="flex flex-col items-end gap-1">
+                  {confirming ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={removing}
+                        onClick={() => void removeReview(review)}
+                        className="text-xs font-bold disabled:opacity-50"
+                        style={{ color: COLORS.red }}
+                      >
+                        {removing ? "Deleting…" : "Delete"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={removing}
+                        onClick={() => setConfirmId(null)}
+                        className="text-xs font-semibold disabled:opacity-50"
+                        style={{ color: COLORS.muted }}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmId(review.id)}
+                      className="text-xs font-bold"
+                      style={{ color: COLORS.red }}
+                      aria-label={`Delete ${review.name}'s review`}
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>

@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { AuthModal } from "@/components/AuthModal";
 import { CookieNotice } from "@/components/CookieNotice";
-import { FirstVisitCvPrompt } from "@/components/FirstVisitCvPrompt";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
-import { hasSessionCookie } from "@/lib/users";
 import { EXCLUDE_ANALYTICS_KEY } from "@/lib/google-analytics";
 import "./globals.css";
 
@@ -34,14 +32,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const signedIn = await hasSessionCookie();
-
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         {children}
-        {!signedIn && <FirstVisitCvPrompt />}
         <AuthModal />
         <CookieNotice />
         <GoogleAnalytics />

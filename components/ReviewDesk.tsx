@@ -398,7 +398,17 @@ export function ReviewDesk({ initialReview }: { initialReview: ReviewDetail }) {
           </h1>
           <p className="mt-0.5 text-[13px]" style={{ color: COLORS.muted }}>
             {initialReview.roleWanted} &middot; {initialReview.location} &middot;{" "}
-            {initialReview.tier === "quick" ? "Quick look" : "Full review"} &middot;{" "}
+            <span
+              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold align-middle"
+              style={
+                initialReview.tier === "quick"
+                  ? { background: COLORS.greenSoft, color: COLORS.green }
+                  : { background: COLORS.green, color: "#fff" }
+              }
+            >
+              {initialReview.tier === "quick" ? "FREE" : "PAID"}
+            </span>
+            {" "}&middot;{" "}
             <button
               type="button"
               onClick={async () => {
