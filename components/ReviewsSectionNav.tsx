@@ -45,7 +45,7 @@ export function ReviewsSectionNav({
             }
           >
             {item.label}
-            {"count" in item && item.count > 0 && (
+            {typeof item.count === "number" && item.count > 0 && (
               <span className="ml-1.5 opacity-75 tabular-nums">{item.count}</span>
             )}
           </Link>
