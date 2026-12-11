@@ -313,7 +313,7 @@ export default function OnboardingFlow({
           <div style={s.body}>
             <h1 style={s.h1}>Want me to tell you the moment a new job drops?</h1>
             <p style={{ ...s.lead, fontSize: 18, fontWeight: 500, color: c.brick }}>
-              I hand-pick these jobs myself, the emails are never sponsored and they come at zero cost.
+              These emails are never sponsored and they come at zero cost.
             </p>
 
             <div style={{ flex: 1 }} />
