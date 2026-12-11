@@ -16,11 +16,46 @@ export function openAuth(next: string, mode: Mode = "signup") {
   window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN_EVENT, { detail: { next, mode } }));
 }
 
+const GOOGLE_ERRORS: Record<string, string> = {
+  unavailable: "Google sign-in isn't ready yet.",
+  cancelled: "Google sign-in was cancelled.",
+  unverified: "That Google account needs a verified email.",
+  failed: "Google sign-in didn't work. Please try again.",
+};
+
 export function AuthModal() {
   const [request, setRequest] = useState<OpenDetail | null>(null);
+  const [googleError, setGoogleError] = useState("");
 
   useEffect(() => {
-    const onOpen = (event: Event) => setRequest((event as CustomEvent<OpenDetail>).detail);
+    const params = new URLSearchParams(window.location.search);
+    const authError = params.get("authError");
+    const signedUp = params.get("signedUp");
+    if (signedUp === "1") {
+      trackClaritySignup();
+      trackGaEvent("sign_up");
+    }
+    if (authError) {
+      setGoogleError(GOOGLE_ERRORS[authError] ?? GOOGLE_ERRORS.failed);
+      setRequest({ next: window.location.pathname || "/", mode: "login" });
+    }
+    if (authError || signedUp) {
+      params.delete("authError");
+      params.delete("signedUp");
+      const search = params.toString();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      setGoogleError("");
+      setRequest((event as CustomEvent<OpenDetail>).detail);
+    };
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, []);
@@ -60,6 +95,7 @@ export function AuthModal() {
             key={request.mode}
             mode={request.mode}
             next={request.next}
+            googleError={googleError}
             onSwitch={(mode) => setRequest({ ...request, mode })}
             onClose={() => setRequest(null)}
           />
@@ -192,14 +228,39 @@ function ForgotForm({
   );
 }
 
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.81.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.95 10.7A5.4 5.4 0 0 1 3.66 9c0-.59.1-1.16.29-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.82.96 4.03l2.99-2.33z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"
+      />
+    </svg>
+  );
+}
+
 function AuthForm({
   mode,
   next,
+  googleError,
   onSwitch,
   onClose,
 }: {
   mode: "signup" | "login";
   next: string;
+  googleError: string;
   onSwitch: (mode: Mode) => void;
   onClose: () => void;
 }) {
@@ -233,7 +294,28 @@ function AuthForm({
         onClose={onClose}
       />
 
-      <form action={action} className="mt-5 flex flex-col gap-3">
+      <a
+        href={`/api/auth/google?next=${encodeURIComponent(next)}`}
+        className="mt-5 flex items-center justify-center gap-2.5 rounded-xl px-5 py-2.5 text-sm font-bold"
+        style={{
+          background: "#fff",
+          color: "var(--brand-ink)",
+          border: "1px solid var(--brand-input-border)",
+        }}
+      >
+        <GoogleMark />
+        Continue with Google
+      </a>
+      {googleError && (
+        <p role="alert" className="mt-3 text-sm font-semibold" style={{ color: "#b3412e" }}>
+          {googleError}
+        </p>
+      )}
+      <p className="mt-4 text-center text-xs font-semibold" style={{ color: "var(--brand-muted)" }}>
+        or
+      </p>
+
+      <form action={action} className="mt-4 flex flex-col gap-3">
         <input type="hidden" name="next" value={next} />
         <label className="flex flex-col gap-1 text-sm font-semibold" style={{ color: "var(--brand-ink)" }}>
           Email

@@ -17,7 +17,7 @@ const scrypt = promisify(crypto.scrypt) as (
   keylen: number
 ) => Promise<Buffer>;
 
-const SESSION_COOKIE = "tgs_session";
+export const SESSION_COOKIE = "tgs_session";
 const SESSION_DAYS = 30;
 
 export type User = { id: string; email: string };
@@ -60,9 +60,16 @@ function ensureTables(): Promise<void> {
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS alerts_last_sent_at timestamptz`;
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS unsubscribe_token text`;
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS unsubscribed_at timestamptz`;
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text`;
+      await sql`ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL`;
       await sql`
         CREATE UNIQUE INDEX IF NOT EXISTS users_unsubscribe_token_idx
         ON users (unsubscribe_token)
+      `;
+      await sql`
+        CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx
+        ON users (google_sub)
+        WHERE google_sub IS NOT NULL
       `;
     })().catch((err) => {
       tablesReady = undefined;
@@ -118,15 +125,64 @@ export async function createUser(email: string, password: string): Promise<User 
 export async function verifyUser(email: string, password: string): Promise<User | null> {
   await ensureTables();
   const sql = getSql();
-  const rows = await sql<{ id: string; email: string; password_hash: string }[]>`
+  const rows = await sql<{ id: string; email: string; password_hash: string | null }[]>`
     SELECT id, email, password_hash FROM users WHERE email = ${normalizeEmail(email)} LIMIT 1
   `;
   const row = rows[0];
-  if (!row || !(await verifyPassword(password, row.password_hash))) return null;
+  if (!row?.password_hash || !(await verifyPassword(password, row.password_hash))) return null;
   return { id: row.id, email: row.email };
 }
 
-export async function startSession(userId: string): Promise<void> {
+/**
+ * Logs in the Google account, linking it to an existing email sign-up when
+ * the addresses match. A brand-new email creates an account with no password.
+ */
+export async function findOrCreateGoogleUser(
+  email: string,
+  googleSub: string
+): Promise<{ user: User; created: boolean }> {
+  await ensureTables();
+  const sql = getSql();
+  const normalized = normalizeEmail(email);
+
+  const bySub = await sql<User[]>`
+    SELECT id, email FROM users WHERE google_sub = ${googleSub} LIMIT 1
+  `;
+  if (bySub[0]) return { user: bySub[0], created: false };
+
+  const byEmail = await sql<{ id: string; email: string; google_sub: string | null }[]>`
+    SELECT id, email, google_sub FROM users WHERE email = ${normalized} LIMIT 1
+  `;
+  if (byEmail[0]) {
+    if (byEmail[0].google_sub && byEmail[0].google_sub !== googleSub) {
+      throw new Error("That email is already linked to a different Google account.");
+    }
+    if (!byEmail[0].google_sub) {
+      await sql`
+        UPDATE users SET google_sub = ${googleSub}
+        WHERE id = ${byEmail[0].id} AND google_sub IS NULL
+      `;
+    }
+    return { user: { id: byEmail[0].id, email: byEmail[0].email }, created: false };
+  }
+
+  const id = crypto.randomUUID();
+  const created = await sql<User[]>`
+    INSERT INTO users (id, email, password_hash, google_sub)
+    VALUES (${id}, ${normalized}, NULL, ${googleSub})
+    ON CONFLICT (email) DO NOTHING
+    RETURNING id, email
+  `;
+  if (created[0]) return { user: created[0], created: true };
+
+  const again = await sql<User[]>`
+    SELECT id, email FROM users WHERE email = ${normalized} LIMIT 1
+  `;
+  if (!again[0]) throw new Error("Could not create the Google account.");
+  return { user: again[0], created: false };
+}
+
+export async function startSession(userId: string): Promise<{ token: string; expiresAt: Date }> {
   await ensureTables();
   const sql = getSql();
   const token = crypto.randomBytes(32).toString("base64url");
@@ -145,6 +201,7 @@ export async function startSession(userId: string): Promise<void> {
     path: "/",
     expires: expiresAt,
   });
+  return { token, expiresAt };
 }
 
 export async function endSession(): Promise<void> {

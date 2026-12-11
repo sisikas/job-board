@@ -116,9 +116,16 @@ async function main() {
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS alerts_last_sent_at timestamptz`;
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS unsubscribe_token text`;
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS unsubscribed_at timestamptz`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub text`;
+  await sql`ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL`;
   await sql`
     CREATE UNIQUE INDEX IF NOT EXISTS users_unsubscribe_token_idx
     ON users (unsubscribe_token)
+  `;
+  await sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx
+    ON users (google_sub)
+    WHERE google_sub IS NOT NULL
   `;
   await sql`
     CREATE TABLE IF NOT EXISTS alert_sent_jobs (
