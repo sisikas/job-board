@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ARCHIVE_RETENTION_DAYS, type ReviewSummary } from "@/lib/cv-review-shared";
+import { ARCHIVE_RETENTION_DAYS, paymentTag, type ReviewSummary } from "@/lib/cv-review-shared";
 
 const COLORS = {
   panel: "#FDFAF6",
@@ -11,6 +11,8 @@ const COLORS = {
   line: "#E4D7B4",
   green: "#517228",
   greenSoft: "#E8EFDB",
+  amber: "#B7791F",
+  amberSoft: "#F8EBD2",
   red: "#A6452F",
   redSoft: "#F5E1DA",
 } as const;
@@ -40,9 +42,11 @@ function archivedOnLabel(archivedAt: string): string {
 export function ReviewArchive({
   reviews,
   renderedAtIso,
+  paymentsKnown,
 }: {
   reviews: ReviewSummary[];
   renderedAtIso: string;
+  paymentsKnown: boolean;
 }) {
   const [items, setItems] = useState(reviews);
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -119,13 +123,16 @@ export function ReviewArchive({
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <span
                       className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
-                      style={
-                        review.tier === "quick"
-                          ? { background: COLORS.greenSoft, color: COLORS.green }
-                          : { background: COLORS.green, color: "#fff" }
-                      }
+                      style={(() => {
+                        const label = paymentTag(review.tier, review.paidAt, paymentsKnown);
+                        if (label === "FREE") return { background: COLORS.greenSoft, color: COLORS.green };
+                        if (label === "PAID PENDING") {
+                          return { background: COLORS.amberSoft, color: COLORS.amber };
+                        }
+                        return { background: COLORS.green, color: "#fff" };
+                      })()}
                     >
-                      {review.tier === "quick" ? "FREE" : "PAID"}
+                      {paymentTag(review.tier, review.paidAt, paymentsKnown)}
                     </span>
                     <span className="text-xs font-semibold" style={{ color: COLORS.muted }}>
                       {review.archivedAt ? archivedOnLabel(review.archivedAt) : "Archived"}

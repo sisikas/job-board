@@ -83,7 +83,22 @@ export type ReviewSummary = {
   filesDeletedAt: string | null;
   /** Set when Delete moved this review to the Archive tab. */
   archivedAt: string | null;
+  /** Set when Stripe confirms the £25 payment. */
+  paidAt: string | null;
 };
+
+export type PaymentTag = "FREE" | "PAID" | "PAID PENDING";
+
+/** PAID only after Stripe confirms the charge. Until Stripe is connected, a full review stays PAID. */
+export function paymentTag(
+  tier: ReviewTier,
+  paidAt: string | null,
+  paymentsKnown: boolean
+): PaymentTag {
+  if (tier === "quick") return "FREE";
+  if (paidAt || !paymentsKnown) return "PAID";
+  return "PAID PENDING";
+}
 
 export type ReviewDetail = ReviewSummary & {
   question: string;

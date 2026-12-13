@@ -8,6 +8,7 @@ import {
 } from "@/lib/cv-reviews";
 import { ReviewQueue } from "@/components/ReviewQueue";
 import { ReviewsSectionNav } from "@/components/ReviewsSectionNav";
+import { stripePaymentsConfigured, syncPaidCvReviews } from "@/lib/stripe-payments";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "CV reviews — Admin" };
@@ -17,6 +18,8 @@ export default async function AdminReviewsPage() {
     redirect("/admin");
   }
 
+  await syncPaidCvReviews();
+  const paymentsKnown = stripePaymentsConfigured();
   const reviews = await listReviews();
   const archiveCount = await countArchivedReviews();
 
@@ -32,12 +35,19 @@ export default async function AdminReviewsPage() {
               Delete moves a review to Archive for {ARCHIVE_RETENTION_DAYS} days, then removes it.
               Private CVs and post screenshots are also deleted {RETENTION_DAYS_AFTER_SENT} days
               after a review is marked Sent.
+              {paymentsKnown
+                ? " PAID means Stripe has the £25. PAID PENDING means they chose the paid review and have not paid."
+                : ""}
             </p>
           </div>
         </div>
 
         <ReviewsSectionNav current="queue" archiveCount={archiveCount} />
-        <ReviewQueue reviews={reviews} renderedAtIso={new Date().toISOString()} />
+        <ReviewQueue
+          reviews={reviews}
+          renderedAtIso={new Date().toISOString()}
+          paymentsKnown={paymentsKnown}
+        />
       </main>
     </div>
   );

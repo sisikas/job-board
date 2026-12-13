@@ -3,6 +3,7 @@ import { isAuthed } from "@/lib/auth";
 import { ARCHIVE_RETENTION_DAYS, listArchivedReviews } from "@/lib/cv-reviews";
 import { ReviewArchive } from "@/components/ReviewArchive";
 import { ReviewsSectionNav } from "@/components/ReviewsSectionNav";
+import { stripePaymentsConfigured, syncPaidCvReviews } from "@/lib/stripe-payments";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "CV review archive — Admin" };
@@ -12,6 +13,8 @@ export default async function AdminReviewsArchivePage() {
     redirect("/admin");
   }
 
+  await syncPaidCvReviews();
+  const paymentsKnown = stripePaymentsConfigured();
   const reviews = await listArchivedReviews();
 
   return (
@@ -27,7 +30,11 @@ export default async function AdminReviewsArchivePage() {
         </div>
 
         <ReviewsSectionNav current="archive" archiveCount={reviews.length} />
-        <ReviewArchive reviews={reviews} renderedAtIso={new Date().toISOString()} />
+        <ReviewArchive
+          reviews={reviews}
+          renderedAtIso={new Date().toISOString()}
+          paymentsKnown={paymentsKnown}
+        />
       </main>
     </div>
   );

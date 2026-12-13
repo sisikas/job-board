@@ -110,6 +110,7 @@ type ReviewRow = {
   sent_at: Date | string | null;
   files_deleted_at: Date | string | null;
   archived_at: Date | string | null;
+  paid_at: Date | string | null;
 };
 
 type ReviewImageRow = {
@@ -157,7 +158,8 @@ export function ensureReviewTables(): Promise<void> {
           updated_at         timestamptz NOT NULL DEFAULT now(),
           sent_at            timestamptz,
           files_deleted_at   timestamptz,
-          archived_at        timestamptz
+          archived_at        timestamptz,
+          paid_at            timestamptz
         )
       `;
       await sql`
@@ -188,6 +190,7 @@ export function ensureReviewTables(): Promise<void> {
       `;
       await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS user_id text`;
       await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS archived_at timestamptz`;
+      await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS paid_at timestamptz`;
       await sql`
         CREATE INDEX IF NOT EXISTS reviews_archived_idx
         ON reviews (archived_at)
@@ -396,6 +399,7 @@ function rowToSummary(row: ReviewRow): ReviewSummary {
     sentAt: optionalStamp(row.sent_at),
     filesDeletedAt: optionalStamp(row.files_deleted_at),
     archivedAt: optionalStamp(row.archived_at),
+    paidAt: optionalStamp(row.paid_at),
   };
 }
 
@@ -462,7 +466,7 @@ export async function createReview(input: CreateReviewInput): Promise<ReviewSumm
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at, archived_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
   `;
   return rowToSummary(rows[0]);
 }
@@ -519,7 +523,7 @@ export async function listReviews(): Promise<ReviewSummary[]> {
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, NULL::jsonb AS notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at, archived_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
     FROM reviews
     WHERE archived_at IS NULL
     ORDER BY
@@ -546,7 +550,7 @@ export async function getReview(id: string): Promise<ReviewDetail | null> {
         cv_filename, cv_mime, cv_size,
         rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
         instagram_bio, reviewer_note, notes_doc,
-        created_at, updated_at, sent_at, files_deleted_at, archived_at
+        created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
       FROM reviews
       WHERE id = ${id}
       LIMIT 1
@@ -649,7 +653,7 @@ export async function listArchivedReviews(): Promise<ReviewSummary[]> {
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, NULL::jsonb AS notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at, archived_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
     FROM reviews
     WHERE archived_at IS NOT NULL
     ORDER BY archived_at DESC
@@ -676,6 +680,21 @@ export async function archiveReview(id: string): Promise<boolean> {
     SET archived_at = COALESCE(archived_at, now()),
         updated_at = now()
     WHERE id = ${id}
+    RETURNING id
+  `;
+  return rows.length > 0;
+}
+
+/** Records that Stripe has received the £25 for this full review. */
+export async function markReviewPaid(id: string): Promise<boolean> {
+  if (!isValidUuid(id)) return false;
+  await ensureReviewTables();
+  const rows = await getSql()<{ id: string }[]>`
+    UPDATE reviews
+    SET paid_at = now()
+    WHERE id = ${id}
+      AND tier = 'full'
+      AND paid_at IS NULL
     RETURNING id
   `;
   return rows.length > 0;

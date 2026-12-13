@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ARCHIVE_RETENTION_DAYS, type ReviewStatus, type ReviewSummary } from "@/lib/cv-review-shared";
+import {
+  ARCHIVE_RETENTION_DAYS,
+  paymentTag,
+  type ReviewStatus,
+  type ReviewSummary,
+} from "@/lib/cv-review-shared";
 
 const COLORS = {
   page: "#F6E9BE",
@@ -51,15 +56,24 @@ function formatWaiting(review: ReviewSummary, nowMs: number): { label: string; o
   return { label: `${days} days`, overdue: days >= 5 };
 }
 
-function tierPillStyle(tier: ReviewSummary["tier"]): { bg: string; fg: string; label: string } {
-  if (tier === "quick") {
-    return { bg: COLORS.greenSoft, fg: COLORS.green, label: "FREE" };
-  }
-  return { bg: COLORS.green, fg: "#fff", label: "PAID" };
+function tierPillStyle(
+  review: Pick<ReviewSummary, "tier" | "paidAt">,
+  paymentsKnown: boolean
+): { bg: string; fg: string; label: string } {
+  const label = paymentTag(review.tier, review.paidAt, paymentsKnown);
+  if (label === "FREE") return { bg: COLORS.greenSoft, fg: COLORS.green, label };
+  if (label === "PAID PENDING") return { bg: COLORS.amberSoft, fg: COLORS.amber, label };
+  return { bg: COLORS.green, fg: "#fff", label };
 }
 
-function TierPill({ tier }: { tier: ReviewSummary["tier"] }) {
-  const pill = tierPillStyle(tier);
+function TierPill({
+  review,
+  paymentsKnown,
+}: {
+  review: Pick<ReviewSummary, "tier" | "paidAt">;
+  paymentsKnown: boolean;
+}) {
+  const pill = tierPillStyle(review, paymentsKnown);
   return (
     <span
       className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
@@ -83,9 +97,11 @@ function statusPillStyle(status: ReviewStatus): { bg: string; fg: string; label:
 export function ReviewQueue({
   reviews,
   renderedAtIso,
+  paymentsKnown,
 }: {
   reviews: ReviewSummary[];
   renderedAtIso: string;
+  paymentsKnown: boolean;
 }) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [fullOnly, setFullOnly] = useState(false);
@@ -337,7 +353,7 @@ export function ReviewQueue({
                   </div>
                   {/* Mobile-only IG + status line */}
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden">
-                    <TierPill tier={review.tier} />
+                    <TierPill review={review} paymentsKnown={paymentsKnown} />
                     <span
                       className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
                       style={{ background: pill.bg, color: pill.fg }}
@@ -366,7 +382,7 @@ export function ReviewQueue({
                 </div>
 
                 <div className="hidden sm:flex items-center gap-1.5">
-                  <TierPill tier={review.tier} />
+                  <TierPill review={review} paymentsKnown={paymentsKnown} />
                   <span
                     className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap"
                     style={{ background: pill.bg, color: pill.fg }}

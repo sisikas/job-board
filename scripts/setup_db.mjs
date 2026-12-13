@@ -260,6 +260,7 @@ async function main() {
     )
   `;
   await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS user_id text`;
+  await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS paid_at timestamptz`;
   await sql`
     CREATE INDEX IF NOT EXISTS reviews_user_created_idx
     ON reviews (user_id, created_at DESC)

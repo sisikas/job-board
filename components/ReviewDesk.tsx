@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ARCHIVE_RETENTION_DAYS,
   MAX_REVIEW_SCREENSHOTS,
+  paymentTag,
   RETENTION_DAYS_AFTER_SENT,
   type ImageTag,
   type RatingValue,
@@ -124,7 +125,13 @@ async function ensurePdfCompatibleImage(file: File): Promise<File> {
   }
 }
 
-export function ReviewDesk({ initialReview }: { initialReview: ReviewDetail }) {
+export function ReviewDesk({
+  initialReview,
+  paymentsKnown,
+}: {
+  initialReview: ReviewDetail;
+  paymentsKnown: boolean;
+}) {
   const router = useRouter();
   const [leftTab, setLeftTab] = useState<"cv" | "message">("cv");
   const [draft, setDraft] = useState<DraftFields>(() => ({
@@ -406,13 +413,14 @@ export function ReviewDesk({ initialReview }: { initialReview: ReviewDetail }) {
             {initialReview.roleWanted} &middot; {initialReview.location} &middot;{" "}
             <span
               className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold align-middle"
-              style={
-                initialReview.tier === "quick"
-                  ? { background: COLORS.greenSoft, color: COLORS.green }
-                  : { background: COLORS.green, color: "#fff" }
-              }
+              style={(() => {
+                const label = paymentTag(initialReview.tier, initialReview.paidAt, paymentsKnown);
+                if (label === "FREE") return { background: COLORS.greenSoft, color: COLORS.green };
+                if (label === "PAID PENDING") return { background: COLORS.amberSoft, color: COLORS.amber };
+                return { background: COLORS.green, color: "#fff" };
+              })()}
             >
-              {initialReview.tier === "quick" ? "FREE" : "PAID"}
+              {paymentTag(initialReview.tier, initialReview.paidAt, paymentsKnown)}
             </span>
             {" "}&middot;{" "}
             <button
