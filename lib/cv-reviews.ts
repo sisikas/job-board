@@ -686,15 +686,41 @@ export async function archiveReview(id: string): Promise<boolean> {
 }
 
 /** Records that Stripe has received the £25 for this full review. */
-export async function markReviewPaid(id: string): Promise<boolean> {
+export async function markReviewPaid(id: string, paidAt: Date = new Date()): Promise<boolean> {
   if (!isValidUuid(id)) return false;
   await ensureReviewTables();
   const rows = await getSql()<{ id: string }[]>`
     UPDATE reviews
-    SET paid_at = now()
+    SET paid_at = ${paidAt}
     WHERE id = ${id}
       AND tier = 'full'
       AND paid_at IS NULL
+    RETURNING id
+  `;
+  return rows.length > 0;
+}
+
+/**
+ * Matches a Stripe payment to the newest unpaid full review with this email
+ * that was sent before the charge.
+ */
+export async function markReviewPaidByEmail(email: string, paidAt: Date): Promise<boolean> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized.includes("@")) return false;
+  await ensureReviewTables();
+  const rows = await getSql()<{ id: string }[]>`
+    UPDATE reviews
+    SET paid_at = ${paidAt}
+    WHERE id = (
+      SELECT id
+      FROM reviews
+      WHERE tier = 'full'
+        AND paid_at IS NULL
+        AND lower(email) = ${normalized}
+        AND created_at <= ${paidAt}
+      ORDER BY created_at DESC
+      LIMIT 1
+    )
     RETURNING id
   `;
   return rows.length > 0;

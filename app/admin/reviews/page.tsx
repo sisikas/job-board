@@ -8,7 +8,7 @@ import {
 } from "@/lib/cv-reviews";
 import { ReviewQueue } from "@/components/ReviewQueue";
 import { ReviewsSectionNav } from "@/components/ReviewsSectionNav";
-import { stripePaymentsConfigured, syncPaidCvReviews } from "@/lib/stripe-payments";
+import { stripeSyncNote, syncPaidCvReviews } from "@/lib/stripe-payments";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "CV reviews — Admin" };
@@ -18,8 +18,8 @@ export default async function AdminReviewsPage() {
     redirect("/admin");
   }
 
-  await syncPaidCvReviews();
-  const paymentsKnown = stripePaymentsConfigured();
+  const sync = await syncPaidCvReviews();
+  const paymentsKnown = sync.ok;
   const reviews = await listReviews();
   const archiveCount = await countArchivedReviews();
 
@@ -37,7 +37,7 @@ export default async function AdminReviewsPage() {
               after a review is marked Sent.
               {paymentsKnown
                 ? " PAID means Stripe has the £25. PAID PENDING means they chose the paid review and have not paid."
-                : ""}
+                : ` ${stripeSyncNote(sync.reason)}`}
             </p>
           </div>
         </div>

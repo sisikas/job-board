@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { isAuthed } from "@/lib/auth";
 import { getReview } from "@/lib/cv-reviews";
 import { ReviewDesk } from "@/components/ReviewDesk";
-import { stripePaymentsConfigured, syncPaidCvReviews } from "@/lib/stripe-payments";
+import { syncPaidCvReviews } from "@/lib/stripe-payments";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function AdminReviewDeskPage({
   }
 
   const { id } = await params;
-  await syncPaidCvReviews();
+  const sync = await syncPaidCvReviews();
   const review = await getReview(id);
   if (!review) {
     notFound();
@@ -38,7 +38,7 @@ export default async function AdminReviewDeskPage({
   return (
     <div className="flex-1" style={{ background: "#F6E9BE", color: "#211C14" }}>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <ReviewDesk initialReview={review} paymentsKnown={stripePaymentsConfigured()} />
+        <ReviewDesk initialReview={review} paymentsKnown={sync.ok} />
       </main>
     </div>
   );

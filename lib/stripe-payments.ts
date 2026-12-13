@@ -1,31 +1,64 @@
 import crypto from "crypto";
-import { markReviewPaid } from "@/lib/cv-reviews";
+import { markReviewPaid, markReviewPaidByEmail } from "@/lib/cv-reviews";
 
 const SESSION_URL = "https://api.stripe.com/v1/checkout/sessions";
+const CV_REVIEW_PENCE = 2500;
 
 let lastSyncMs = 0;
+let lastSyncOk = false;
+
+export type StripeSyncReason = "missing" | "test_key" | "denied" | "error";
 
 export function stripePaymentsConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY);
+}
+
+export function stripeSyncNote(reason?: StripeSyncReason): string {
+  if (reason === "test_key") {
+    return "The Stripe key is a test key, so live payments are hidden. Create it again with Test mode turned off.";
+  }
+  if (reason === "denied") {
+    return "Stripe refused this key. Edit it and set Checkout Sessions to Read.";
+  }
+  if (reason === "missing") return "";
+  return "Stripe didn't answer, so paid and unpaid reviews can't be split yet.";
 }
 
 type PaidSession = {
   id: string;
   client_reference_id: string | null;
   payment_status: string;
+  amount_total: number | null;
+  currency: string | null;
+  created: number;
+  customer_details?: { email?: string | null } | null;
+  customer_email?: string | null;
 };
 
+function sessionEmail(session: PaidSession): string {
+  return session.customer_details?.email || session.customer_email || "";
+}
+
+function isCvReviewCharge(session: PaidSession): boolean {
+  return session.amount_total === CV_REVIEW_PENCE && (session.currency || "gbp").toLowerCase() === "gbp";
+}
+
 /**
- * Asks Stripe which checkout sessions were paid, and marks the matching CV
- * reviews. The form already sends the review id as client_reference_id.
+ * Asks Stripe which £25 checkouts were paid, and marks those CV reviews.
+ * A review id on the payment wins. Otherwise the payer email is matched to
+ * the review they had just submitted.
  */
-export async function syncPaidCvReviews(): Promise<void> {
+export async function syncPaidCvReviews(): Promise<{ ok: boolean; reason?: StripeSyncReason }> {
   const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return;
+  if (!key) return { ok: false, reason: "missing" };
+  if (key.startsWith("rk_test_") || key.startsWith("sk_test_")) {
+    return { ok: false, reason: "test_key" };
+  }
   const now = Date.now();
-  if (now - lastSyncMs < 10 * 60 * 1000) return;
+  if (now - lastSyncMs < 10 * 60 * 1000) return { ok: lastSyncOk };
 
   try {
+    const sessions: PaidSession[] = [];
     let startingAfter = "";
     for (let page = 0; page < 8; page += 1) {
       const params = new URLSearchParams({ limit: "100", status: "complete" });
@@ -34,24 +67,44 @@ export async function syncPaidCvReviews(): Promise<void> {
         headers: { Authorization: `Bearer ${key}` },
         cache: "no-store",
       });
+      if (res.status === 401 || res.status === 403) {
+        console.error("Stripe payment sync denied", res.status);
+        lastSyncMs = Date.now();
+        lastSyncOk = false;
+        return { ok: false, reason: "denied" };
+      }
       if (!res.ok) {
         console.error("Stripe payment sync failed", res.status);
-        lastSyncMs = Date.now();
-        return;
+        return { ok: false, reason: "error" };
       }
       const body = (await res.json()) as { data?: PaidSession[]; has_more?: boolean };
-      const sessions = body.data ?? [];
-      for (const session of sessions) {
-        if (session.payment_status !== "paid" || !session.client_reference_id) continue;
-        await markReviewPaid(session.client_reference_id);
-      }
-      if (!body.has_more || sessions.length === 0) break;
-      startingAfter = sessions[sessions.length - 1]?.id ?? "";
+      const pageSessions = body.data ?? [];
+      sessions.push(...pageSessions);
+      if (!body.has_more || pageSessions.length === 0) break;
+      startingAfter = pageSessions[pageSessions.length - 1]?.id ?? "";
       if (!startingAfter) break;
     }
+
+    const paid = sessions
+      .filter((session) => session.payment_status === "paid")
+      .sort((a, b) => a.created - b.created);
+    for (const session of paid) {
+      const paidAt = new Date(session.created * 1000);
+      if (session.client_reference_id) {
+        await markReviewPaid(session.client_reference_id, paidAt);
+        continue;
+      }
+      const email = sessionEmail(session);
+      if (email && isCvReviewCharge(session)) {
+        await markReviewPaidByEmail(email, paidAt);
+      }
+    }
     lastSyncMs = Date.now();
+    lastSyncOk = true;
+    return { ok: true };
   } catch {
     console.error("Stripe payment sync failed");
+    return { ok: false, reason: "error" };
   }
 }
 
