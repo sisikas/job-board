@@ -229,11 +229,17 @@ const styles = StyleSheet.create({
     color: BRAND.muted,
     marginTop: 1,
   },
-  jobUrl: {
+  jobButton: {
+    alignSelf: "flex-start",
+    marginTop: 5,
+    backgroundColor: BRAND.blue,
+    color: "#FFFFFF",
     fontSize: 9,
-    color: BRAND.blue,
+    fontWeight: 700,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
     textDecoration: "none",
-    marginTop: 1.5,
   },
   closingCard: {
     backgroundColor: BRAND.green,
@@ -245,6 +251,23 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     color: "#FFFFFF",
     marginBottom: 3,
+  },
+  luckRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 18,
+  },
+  luckText: {
+    fontSize: 17,
+    fontWeight: 700,
+    color: BRAND.green,
+    marginRight: 5,
+  },
+  luckEmoji: {
+    width: 19,
+    height: 19,
+    marginHorizontal: 1,
   },
   closingCta: {
     alignSelf: "flex-start",
@@ -287,6 +310,7 @@ export async function renderChefReviewPdf({
 }): Promise<Buffer> {
   ensurePdfFonts();
   const logoPath = path.join(process.cwd(), "public", "logo.png");
+  const fingersPath = path.join(process.cwd(), "public", "emoji", "crossed-fingers.png");
 
   const noteBlocks = parseNoteBlocks(doc.quote);
 
@@ -398,8 +422,8 @@ export async function renderChefReviewPdf({
                     {[job.venue, job.location].filter(Boolean).join(" · ")}
                   </Text>
                   {Boolean(job.url.trim()) && (
-                    <Link src={job.url} style={styles.jobUrl}>
-                      {job.url}
+                    <Link src={job.url} style={styles.jobButton}>
+                      View job
                     </Link>
                   )}
                 </View>
@@ -417,6 +441,15 @@ export async function renderChefReviewPdf({
               {doc.closingCtaLabel}
             </Link>
           )}
+        </View>
+
+        {/* Good luck line, centred under the green card */}
+        <View style={styles.luckRow} wrap={false}>
+          <Text style={styles.luckText}>Wishing you all the luck!!</Text>
+          {[0, 1, 2].map((n) => (
+            // eslint-disable-next-line jsx-a11y/alt-text
+            <Image key={n} src={fingersPath} style={styles.luckEmoji} />
+          ))}
         </View>
       </Page>
     </Document>

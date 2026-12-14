@@ -639,10 +639,10 @@ export function ReviewNotesSheet({
                           href={job.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs break-all hover:underline"
-                          style={{ color: COLORS.blue }}
+                          className="mt-1.5 inline-flex w-max items-center rounded-full px-3.5 py-1.5 text-xs font-bold text-white"
+                          style={{ background: COLORS.blue }}
                         >
-                          {job.url}
+                          View job
                         </a>
                       )}
                     </div>
@@ -758,6 +758,10 @@ export function ReviewNotesSheet({
             </>
           )}
         </div>
+
+        <p className="mt-2 text-center text-[22px] font-bold" style={{ color: COLORS.green }}>
+          Wishing you all the luck!! 🤞🤞🤞
+        </p>
       </div>
     </div>
   );
