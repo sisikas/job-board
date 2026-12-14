@@ -41,7 +41,7 @@ function nextRating(current: RatingValue): RatingValue {
 
 function ratingPill(rating: RatingValue): { bg: string; fg: string; label: string } {
   if (rating === "ready") {
-    return { bg: COLORS.greenSoft, fg: COLORS.green, label: "Ready" };
+    return { bg: COLORS.greenSoft, fg: COLORS.green, label: "Great" };
   }
   if (rating === "nearly") {
     return { bg: COLORS.amberSoft, fg: COLORS.amber, label: "Nearly" };

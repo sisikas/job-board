@@ -178,18 +178,9 @@ export function buildDefaultNotesDoc(
   const expRating = review.ratingExperience ?? "nearly";
   const profileRating = review.ratingProfile ?? "needs_work";
 
-  const pinnedCount = review.images.filter((img) => img.tag === "pin").length;
-  const igLead = review.noInstagram
-    ? "No food Instagram needed — plenty of strong kitchens hire purely off a sharp one-page CV and trial."
-    : pinnedCount > 0
-      ? `Pin ${pinnedCount === 1 ? "this post" : `these ${Math.min(pinnedCount, 3)}`}. They show your plates clearly and in good light.`
-      : "Pin three clean, well-lit plates at the top of your grid so head chefs see your cooking straight away.";
-
-  const igBioNote = review.noInstagram
-    ? ""
-    : review.instagramBio.trim()
-      ? `Current bio: “${review.instagramBio.trim()}” — make sure it states your role, cooking style, and city.`
-      : `Keep your bio simple: "${review.roleWanted} · ${review.location}" so kitchens immediately know where you’re based.`;
+  // The Instagram notes start empty so they are always written by hand.
+  const igLead = "";
+  const igBioNote = "";
 
   return {
     ringLabel: deriveRingLabel(review),

@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
 
 function ratingPillColors(rating: RatingValue): { bg: string; fg: string; label: string } {
   if (rating === "ready") {
-    return { bg: BRAND.greenSoft, fg: BRAND.green, label: "Ready" };
+    return { bg: BRAND.greenSoft, fg: BRAND.green, label: "Great" };
   }
   if (rating === "nearly") {
     return { bg: BRAND.amberSoft, fg: BRAND.amber, label: "Nearly" };

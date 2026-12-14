@@ -5,13 +5,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ARCHIVE_RETENTION_DAYS,
-  MAX_REVIEW_SCREENSHOTS,
   paymentTag,
   RETENTION_DAYS_AFTER_SENT,
-  type ImageTag,
   type RatingValue,
   type ReviewDetail,
-  type ReviewImageMeta,
   type ReviewStatus,
 } from "@/lib/cv-review-shared";
 
@@ -90,41 +87,6 @@ function formatBytes(bytes: number | null): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function nextTag(current: ImageTag): ImageTag {
-  if (current === "") return "pin";
-  if (current === "pin") return "archive";
-  return "";
-}
-
-/**
- * Converts WebP/GIF screenshots to JPEG in the browser before upload so
- * `@react-pdf/renderer` can always embed pinned screenshots inside the A4 PDF.
- */
-async function ensurePdfCompatibleImage(file: File): Promise<File> {
-  const mime = (file.type || "").toLowerCase();
-  if (mime === "image/jpeg" || mime === "image/png") return file;
-  if (typeof document === "undefined") return file;
-  try {
-    const bitmap = await createImageBitmap(file);
-    const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-    ctx.fillStyle = "#FFFFFF";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.9)
-    );
-    if (!blob) return file;
-    const baseName = file.name.replace(/\.[^.]+$/, "") || "post";
-    return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
-  } catch {
-    return file;
-  }
-}
-
 export function ReviewDesk({
   initialReview,
   paymentsKnown,
@@ -144,16 +106,11 @@ export function ReviewDesk({
     instagramBio: initialReview.instagramBio,
     reviewerNote: initialReview.reviewerNote,
   }));
-  const [images, setImages] = useState<ReviewImageMeta[]>(initialReview.images);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [savedTimeLabel, setSavedTimeLabel] = useState<string>("");
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [navigatingNotes, setNavigatingNotes] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const targetSlotRef = useRef<number | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
   const latestDraftRef = useRef<DraftFields>(draft);
@@ -259,101 +216,6 @@ export function ReviewDesk({
     updateField("reviewerNote", nextNote);
   }
 
-  async function handleFilesSelected(fileList: FileList | null, preferredSlot: number | null) {
-    if (!fileList || fileList.length === 0) return;
-    setUploadError(null);
-    setUploading(true);
-
-    const files = Array.from(fileList);
-    let currentImages = [...images];
-
-    try {
-      for (let i = 0; i < files.length; i += 1) {
-        const file = files[i];
-        let slot: number | null = null;
-
-        if (i === 0 && preferredSlot !== null) {
-          slot = preferredSlot;
-        } else {
-          const occupied = new Set(currentImages.map((img) => img.slot));
-          for (let s = 0; s < MAX_REVIEW_SCREENSHOTS; s += 1) {
-            if (!occupied.has(s)) {
-              slot = s;
-              break;
-            }
-          }
-        }
-
-        if (slot === null) {
-          setUploadError("Maximum of 9 post screenshots reached.");
-          break;
-        }
-
-        const uploadFile = await ensurePdfCompatibleImage(file);
-        const form = new FormData();
-        form.set("image", uploadFile);
-        form.set("slot", String(slot));
-
-        const res = await fetch(`/api/admin/reviews/${initialReview.id}/images`, {
-          method: "POST",
-          body: form,
-        });
-        const data = (await res.json().catch(() => ({}))) as {
-          image?: ReviewImageMeta;
-          error?: string;
-        };
-        if (!res.ok || !data.image) {
-          setUploadError(data.error || "Could not upload image.");
-          break;
-        }
-
-        const uploaded = data.image;
-        currentImages = [
-          ...currentImages.filter((item) => item.slot !== uploaded.slot),
-          uploaded,
-        ].sort((a, b) => a.slot - b.slot);
-        setImages(currentImages);
-
-        if (latestDraftRef.current.status === "new") {
-          setDraft((prev) => ({ ...prev, status: "in_review" }));
-        }
-      }
-    } finally {
-      setUploading(false);
-      targetSlotRef.current = null;
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  }
-
-  async function handleCycleTile(img: ReviewImageMeta) {
-    const updatedTag = nextTag(img.tag);
-    setImages((prev) =>
-      prev.map((item) => (item.id === img.id ? { ...item, tag: updatedTag } : item))
-    );
-    const res = await fetch(`/api/admin/reviews/${initialReview.id}/images/${img.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tag: updatedTag }),
-    });
-    if (!res.ok) {
-      // Revert on failure
-      setImages((prev) =>
-        prev.map((item) => (item.id === img.id ? { ...item, tag: img.tag } : item))
-      );
-    }
-  }
-
-  async function handleDeleteTile(img: ReviewImageMeta) {
-    const previous = images;
-    setImages((prev) => prev.filter((item) => item.id !== img.id));
-    const res = await fetch(`/api/admin/reviews/${initialReview.id}/images/${img.id}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) {
-      setImages(previous);
-    }
-  }
-
   async function handleGoToNotes() {
     setNavigatingNotes(true);
     if (dirtyRef.current) {
@@ -362,14 +224,6 @@ export function ReviewDesk({
     router.push(`/admin/reviews/${initialReview.id}/notes`);
   }
 
-  const imagesBySlot = useMemo(() => {
-    const map = new Map<number, ReviewImageMeta>();
-    for (const img of images) map.set(img.slot, img);
-    return map;
-  }, [images]);
-
-  const pinCount = images.filter((img) => img.tag === "pin").length;
-  const archiveCount = images.filter((img) => img.tag === "archive").length;
   const hasIg = !initialReview.noInstagram && Boolean(initialReview.instagramHandle);
   const isPdf =
     initialReview.cvMime === "application/pdf" ||
@@ -664,7 +518,7 @@ export function ReviewDesk({
           )}
         </div>
 
-        {/* RIGHT: Instagram handle + up to 9 post screenshots */}
+        {/* RIGHT: Instagram handle + their bio */}
         <div className="rounded-2xl p-5 flex flex-col gap-3" style={{ background: COLORS.panel }}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             {hasIg ? (
@@ -683,142 +537,6 @@ export function ReviewDesk({
                 No Instagram provided
               </span>
             )}
-
-            <div className="flex items-center gap-2">
-              <span
-                className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold"
-                style={{ background: COLORS.greenSoft, color: COLORS.green }}
-              >
-                {pinCount} to pin &middot; {archiveCount} to archive
-              </span>
-              {images.length < MAX_REVIEW_SCREENSHOTS && (
-                <button
-                  type="button"
-                  disabled={uploading}
-                  onClick={() => {
-                    targetSlotRef.current = null;
-                    fileInputRef.current?.click();
-                  }}
-                  className="rounded-full px-3 py-1 text-xs font-bold text-white cursor-pointer disabled:opacity-50"
-                  style={{ background: COLORS.blue }}
-                >
-                  {uploading ? "Uploading…" : `+ Upload (${images.length}/9)`}
-                </button>
-              )}
-            </div>
-          </div>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            multiple
-            className="hidden"
-            onChange={(e) => void handleFilesSelected(e.target.files, targetSlotRef.current)}
-          />
-
-          <p className="text-xs" style={{ color: COLORS.muted }}>
-            Upload up to 9 post screenshots (stored privately). Click a tile to cycle{" "}
-            <b style={{ color: COLORS.green2 }}>Pin</b> &rarr;{" "}
-            <b style={{ color: COLORS.ink }}>Archive</b> &rarr; clear.
-          </p>
-
-          {uploadError && (
-            <p
-              className="rounded-xl px-3 py-2 text-xs font-semibold"
-              style={{ background: COLORS.redSoft, color: COLORS.red }}
-            >
-              {uploadError}
-            </p>
-          )}
-
-          {/* 3x3 Grid */}
-          <div
-            className="grid grid-cols-3 gap-1.5"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              void handleFilesSelected(e.dataTransfer.files, null);
-            }}
-          >
-            {Array.from({ length: MAX_REVIEW_SCREENSHOTS }, (_, slot) => {
-              const img = imagesBySlot.get(slot);
-              if (!img) {
-                return (
-                  <button
-                    key={slot}
-                    type="button"
-                    disabled={uploading}
-                    onClick={() => {
-                      targetSlotRef.current = slot;
-                      fileInputRef.current?.click();
-                    }}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      void handleFilesSelected(e.dataTransfer.files, slot);
-                    }}
-                    className="aspect-square rounded-[6px] flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer hover:opacity-80"
-                    style={{
-                      background: COLORS.page,
-                      border: `1.5px dashed ${COLORS.line}`,
-                      color: COLORS.muted,
-                    }}
-                    aria-label={`Upload screenshot to slot ${slot + 1}`}
-                  >
-                    <span className="text-lg leading-none">+</span>
-                    <span className="text-[11px]">Post {slot + 1}</span>
-                  </button>
-                );
-              }
-
-              const isPin = img.tag === "pin";
-              const isArch = img.tag === "archive";
-
-              return (
-                <div key={img.id} className="relative aspect-square group">
-                  <button
-                    type="button"
-                    onClick={() => void handleCycleTile(img)}
-                    aria-label={`Post ${slot + 1}${isPin ? " (Pinned)" : isArch ? " (Archived)" : ""} — click to cycle Pin or Archive`}
-                    className="relative h-full w-full overflow-hidden rounded-[6px] p-0 border-0 cursor-pointer block"
-                    style={{
-                      outline: isPin ? `3px solid ${COLORS.green2}` : undefined,
-                      outlineOffset: isPin ? "-3px" : undefined,
-                      opacity: isArch ? 0.35 : 1,
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/admin/reviews/${initialReview.id}/images/${img.id}?v=${encodeURIComponent(img.createdAt)}`}
-                      alt={`Instagram post ${slot + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                    {(isPin || isArch) && (
-                      <span
-                        className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold text-white"
-                        style={{ background: isPin ? COLORS.green2 : COLORS.ink }}
-                      >
-                        {isPin ? "PIN" : "ARCHIVE"}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDeleteTile(img);
-                    }}
-                    aria-label={`Remove screenshot ${slot + 1}`}
-                    title="Remove screenshot"
-                    className="absolute right-1.5 top-1.5 h-5 w-5 rounded-full bg-black/65 text-white text-xs font-bold leading-none flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
-                  >
-                    &times;
-                  </button>
-                </div>
-              );
-            })}
           </div>
 
           <div className="flex flex-col gap-1 pt-1">
@@ -863,7 +581,7 @@ export function ReviewDesk({
                 >
                   {(
                     [
-                      { id: "ready", label: "Ready", activeBg: COLORS.green2 },
+                      { id: "ready", label: "Great", activeBg: COLORS.green2 },
                       { id: "nearly", label: "Nearly", activeBg: COLORS.amber },
                       { id: "needs_work", label: "Needs work", activeBg: COLORS.red },
                     ] as const
