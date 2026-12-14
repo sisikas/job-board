@@ -3,6 +3,8 @@ import { getSql } from "@/lib/db";
 import { getAllJobs, type Job } from "@/lib/jobs";
 import {
   cleanInstagramHandle,
+  ratingRowsFromReview,
+  resolveClosing,
   MAX_REVIEW_SCREENSHOTS,
   ARCHIVE_RETENTION_DAYS,
   RETENTION_DAYS_AFTER_SENT,
@@ -351,7 +353,6 @@ function parseStoredNotesDoc(raw: unknown): ReviewNotesDoc | null {
     ringLabel: typeof doc.ringLabel === "string" ? doc.ringLabel : "Nearly\nthere",
     headline: doc.headline,
     quote: typeof doc.quote === "string" ? doc.quote : "",
-    signoff: typeof doc.signoff === "string" ? doc.signoff : "Katie, The Good Sort",
     cvPoints: doc.cvPoints
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
       .map((item) => ({
@@ -371,11 +372,37 @@ function parseStoredNotesDoc(raw: unknown): ReviewNotesDoc | null {
             url: typeof item.url === "string" ? item.url : "",
           }))
       : [],
-    closingHeading: typeof doc.closingHeading === "string" ? doc.closingHeading : "Made your changes?",
-    closingBody:
-      typeof doc.closingBody === "string"
-        ? doc.closingBody
-        : "Reply to my email with your new CV and I’ll take one more look.",
+    ...resolveClosing({
+      heading: doc.closingHeading,
+      body: doc.closingBody,
+      ctaLabel: doc.closingCtaLabel,
+      ctaUrl: doc.closingCtaUrl,
+    }),
+  };
+}
+
+/**
+ * The ratings and the written review always come from the review desk, so what
+ * is written there is exactly what prints in the PDF.
+ */
+function syncDocWithDesk(
+  doc: ReviewNotesDoc | null,
+  desk: {
+    reviewerNote: string;
+    noInstagram: boolean;
+    ratingCvLayout: RatingValue | null;
+    ratingExperience: RatingValue | null;
+    ratingProfile: RatingValue | null;
+    ratingPhotography: RatingValue | null;
+    ratingBio: RatingValue | null;
+  }
+): ReviewNotesDoc | null {
+  if (!doc) return doc;
+  const note = desk.reviewerNote.trim();
+  return {
+    ...doc,
+    cvPoints: ratingRowsFromReview(desk),
+    quote: note || doc.quote,
   };
 }
 
@@ -426,7 +453,15 @@ function rowToDetail(row: ReviewRow, images: ReviewImageMeta[]): ReviewDetail {
     ratingBio: parseRating(row.rating_bio),
     instagramBio: row.instagram_bio ?? "",
     reviewerNote: row.reviewer_note ?? "",
-    notesDoc: parseStoredNotesDoc(row.notes_doc),
+    notesDoc: syncDocWithDesk(parseStoredNotesDoc(row.notes_doc), {
+      reviewerNote: row.reviewer_note ?? "",
+      noInstagram: Boolean(row.no_instagram),
+      ratingCvLayout: parseRating(row.rating_cv_layout),
+      ratingExperience: parseRating(row.rating_experience),
+      ratingProfile: parseRating(row.rating_profile),
+      ratingPhotography: parseRating(row.rating_photography),
+      ratingBio: parseRating(row.rating_bio),
+    }),
     images,
   };
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildDefaultNotesDoc,
+  parseNoteBlocks,
   pdfFilenameForChef,
   RETENTION_DAYS_AFTER_SENT,
   type NotesMatchedJob,
@@ -33,21 +34,11 @@ const COLORS = {
   redSoft: "#F5E1DA",
 } as const;
 
-function nextRating(current: RatingValue): RatingValue {
-  if (current === "ready") return "nearly";
-  if (current === "nearly") return "needs_work";
-  return "ready";
-}
-
-function ratingPill(rating: RatingValue): { bg: string; fg: string; label: string } {
-  if (rating === "ready") {
-    return { bg: COLORS.greenSoft, fg: COLORS.green, label: "Great" };
-  }
-  if (rating === "nearly") {
-    return { bg: COLORS.amberSoft, fg: COLORS.amber, label: "Nearly" };
-  }
-  return { bg: COLORS.redSoft, fg: COLORS.red, label: "Fix this" };
-}
+const RATING_SEGMENTS: { id: RatingValue; label: string; bg: string }[] = [
+  { id: "ready", label: "Great", bg: COLORS.green2 },
+  { id: "nearly", label: "Nearly", bg: COLORS.amber },
+  { id: "needs_work", label: "Needs work", bg: COLORS.red },
+];
 
 export function ReviewNotesSheet({
   initialReview,
@@ -79,6 +70,8 @@ export function ReviewNotesSheet({
     () => initialReview.images.filter((img) => img.tag === "pin").slice(0, 3),
     [initialReview.images]
   );
+
+  const noteBlocks = useMemo(() => parseNoteBlocks(doc.quote), [doc.quote]);
 
   const pdfFilename = useMemo(
     () => pdfFilenameForChef(initialReview.name),
@@ -370,225 +363,144 @@ export function ReviewNotesSheet({
 
           <div className="flex flex-col gap-1.5 min-w-0">
             {editing ? (
-              <>
-                <input
-                  type="text"
-                  value={doc.headline}
-                  onChange={(e) => updateDoc((prev) => ({ ...prev, headline: e.target.value }))}
-                  aria-label="Headline verdict"
-                  className="w-full bg-transparent text-2xl font-bold tracking-tight outline-none"
-                  style={{ color: COLORS.ink, ...editBoxStyle }}
-                />
-                <textarea
-                  rows={2}
-                  value={doc.quote}
-                  onChange={(e) => updateDoc((prev) => ({ ...prev, quote: e.target.value }))}
-                  aria-label="Summary quote"
-                  className="w-full resize-y bg-transparent text-[18px] font-semibold leading-snug outline-none"
-                  style={{ color: COLORS.ink, ...editBoxStyle }}
-                />
-                <input
-                  type="text"
-                  value={doc.signoff}
-                  onChange={(e) => updateDoc((prev) => ({ ...prev, signoff: e.target.value }))}
-                  aria-label="Sign-off"
-                  className="w-full bg-transparent text-sm outline-none"
-                  style={{ color: COLORS.muted, ...editBoxStyle }}
-                />
-              </>
+              <input
+                type="text"
+                value={doc.headline}
+                onChange={(e) => updateDoc((prev) => ({ ...prev, headline: e.target.value }))}
+                aria-label="Headline verdict"
+                className="w-full bg-transparent text-2xl font-bold tracking-tight outline-none"
+                style={{ color: COLORS.ink, ...editBoxStyle }}
+              />
             ) : (
-              <>
-                <h2
-                  className="text-2xl font-bold tracking-tight"
-                  style={{ color: COLORS.ink }}
-                >
-                  {doc.headline}
-                </h2>
-                {doc.quote.trim() && (
-                  <p
-                    className="text-[18px] font-semibold leading-snug"
-                    style={{ color: COLORS.ink }}
-                  >
-                    {doc.quote}
-                  </p>
-                )}
-                {doc.signoff.trim() && (
-                  <p className="text-sm" style={{ color: COLORS.muted }}>
-                    {doc.signoff}
-                  </p>
-                )}
-              </>
+              <h2 className="text-2xl font-bold tracking-tight" style={{ color: COLORS.ink }}>
+                {doc.headline}
+              </h2>
             )}
           </div>
         </div>
 
-        {/* Two-column cards: Your CV + Your Instagram */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {/* Your CV card */}
-          <div
-            className="rounded-2xl p-5 flex flex-col gap-2.5"
-            style={{ background: COLORS.card, border: `1px solid ${COLORS.line}` }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-lg font-bold" style={{ color: COLORS.ink }}>
-                Your CV
-              </h3>
-              {editing && doc.cvPoints.length < 8 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateDoc((prev) => ({
-                      ...prev,
-                      cvPoints: [...prev.cvPoints, { text: "New CV point", rating: "nearly" }],
-                    }))
-                  }
-                  className="rounded-full px-2.5 py-0.5 text-xs font-bold cursor-pointer"
-                  style={{ background: COLORS.sheetPage, color: COLORS.green }}
+        {/* Ratings: one line each, same look as the review desk */}
+        <div className="flex flex-col gap-1">
+          {doc.cvPoints.map((pt, idx) => (
+            <div
+              key={idx}
+              className="grid grid-cols-1 items-center gap-1.5 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3"
+            >
+              <span className="text-sm font-bold" style={{ color: COLORS.ink }}>
+                {pt.text}
+              </span>
+
+              <div className="flex items-center gap-1.5">
+                <div
+                  className="inline-flex w-max gap-0.5 rounded-full p-[3px]"
+                  style={{ background: COLORS.outerBg }}
+                  role="group"
+                  aria-label={pt.text}
                 >
-                  + Add point
-                </button>
+                  {RATING_SEGMENTS.map((segment) => {
+                    const active = pt.rating === segment.id;
+                    return (
+                      <span
+                        key={segment.id}
+                        aria-current={active ? "true" : undefined}
+                        className="rounded-full px-2.5 py-1.5 text-xs font-bold whitespace-nowrap"
+                        style={
+                          active
+                            ? { background: segment.bg, color: "#fff" }
+                            : { background: "transparent", color: COLORS.muted }
+                        }
+                      >
+                        {segment.label}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {editing && (
+            <p className="mt-1 text-xs" style={{ color: COLORS.muted }}>
+              Ratings and your written review come from the review desk. Change them there and
+              this page and the PDF update.
+            </p>
+          )}
+
+          {noteBlocks.length > 0 && (
+            <div className="mt-3 flex flex-col gap-1">
+              {noteBlocks.map((block, index) =>
+                block.type === "bullet" ? (
+                  <div key={index} className="flex gap-2 text-[13px] leading-relaxed">
+                    <span aria-hidden="true" style={{ color: COLORS.green2 }}>
+                      &bull;
+                    </span>
+                    <span style={{ color: COLORS.body }}>{block.text}</span>
+                  </div>
+                ) : block.type === "heading" ? (
+                  <h3 key={index} className="mt-1.5 text-sm font-bold" style={{ color: COLORS.ink }}>
+                    {block.text}
+                  </h3>
+                ) : (
+                  <p key={index} className="text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
+                    {block.text}
+                  </p>
+                )
               )}
             </div>
+          )}
 
-            <div className="flex flex-col">
-              {doc.cvPoints.map((pt, idx) => {
-                const pill = ratingPill(pt.rating);
-                const isLast = idx === doc.cvPoints.length - 1;
-                return (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 text-sm"
-                    style={{
-                      borderBottom: isLast ? "none" : `1.5px solid ${COLORS.sheetPage}`,
-                    }}
-                  >
-                    {editing ? (
-                      <input
-                        type="text"
-                        value={pt.text}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          updateDoc((prev) => ({
-                            ...prev,
-                            cvPoints: prev.cvPoints.map((item, i) =>
-                              i === idx ? { ...item, text: val } : item
-                            ),
-                          }));
-                        }}
-                        className="w-full bg-transparent text-sm outline-none"
-                        style={{ color: COLORS.body, ...editBoxStyle }}
-                      />
-                    ) : (
-                      <span style={{ color: COLORS.body }}>{pt.text}</span>
-                    )}
+          {editing ? (
+            <textarea
+              rows={2}
+              value={doc.igLead}
+              onChange={(e) => updateDoc((prev) => ({ ...prev, igLead: e.target.value }))}
+              placeholder="Note on their Instagram grid…"
+              className="mt-2 w-full resize-y bg-transparent text-[13px] outline-none"
+              style={{ color: COLORS.body, ...editBoxStyle }}
+            />
+          ) : (
+            doc.igLead.trim() && (
+              <p className="mt-2 text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
+                {doc.igLead}
+              </p>
+            )
+          )}
 
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={!editing}
-                        onClick={() => {
-                          if (!editing) return;
-                          updateDoc((prev) => ({
-                            ...prev,
-                            cvPoints: prev.cvPoints.map((item, i) =>
-                              i === idx ? { ...item, rating: nextRating(item.rating) } : item
-                            ),
-                          }));
-                        }}
-                        title={editing ? "Click to cycle rating" : undefined}
-                        className={
-                          "rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap " +
-                          (editing ? "cursor-pointer" : "cursor-default")
-                        }
-                        style={{ background: pill.bg, color: pill.fg }}
-                      >
-                        {pill.label}
-                      </button>
-                      {editing && doc.cvPoints.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateDoc((prev) => ({
-                              ...prev,
-                              cvPoints: prev.cvPoints.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          aria-label="Remove CV point"
-                          className="text-xs font-bold px-1 cursor-pointer"
-                          style={{ color: COLORS.muted }}
-                        >
-                          &times;
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+          {pinnedImages.length > 0 && (
+            <div className="my-1 grid grid-cols-3 gap-1.5 sm:max-w-[260px]">
+              {pinnedImages.map((img) => (
+                <div
+                  key={img.id}
+                  className="aspect-square overflow-hidden rounded-[6px]"
+                  style={{ background: COLORS.sheetPage }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/admin/reviews/${initialReview.id}/images/${img.id}?v=${encodeURIComponent(img.createdAt)}`}
+                    alt="Pinned Instagram post"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
             </div>
-          </div>
+          )}
 
-          {/* Your Instagram card */}
-          <div
-            className="rounded-2xl p-5 flex flex-col gap-2.5"
-            style={{ background: COLORS.card, border: `1px solid ${COLORS.line}` }}
-          >
-            <h3 className="text-lg font-bold" style={{ color: COLORS.ink }}>
-              Your Instagram
-            </h3>
-
-            {editing ? (
-              <textarea
-                rows={2}
-                value={doc.igLead}
-                onChange={(e) => updateDoc((prev) => ({ ...prev, igLead: e.target.value }))}
-                placeholder="Note on their Instagram grid…"
-                className="w-full resize-y bg-transparent text-sm outline-none"
-                style={{ color: COLORS.body, ...editBoxStyle }}
-              />
-            ) : (
-              doc.igLead.trim() && (
-                <p className="text-sm" style={{ color: COLORS.body }}>
-                  {doc.igLead}
-                </p>
-              )
-            )}
-
-            {pinnedImages.length > 0 && (
-              <div className="grid grid-cols-3 gap-1.5 my-0.5">
-                {pinnedImages.map((img) => (
-                  <div
-                    key={img.id}
-                    className="aspect-square overflow-hidden rounded-[6px]"
-                    style={{ background: COLORS.sheetPage }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/admin/reviews/${initialReview.id}/images/${img.id}?v=${encodeURIComponent(img.createdAt)}`}
-                      alt="Pinned Instagram post"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {editing ? (
-              <textarea
-                rows={2}
-                value={doc.igBioNote}
-                onChange={(e) => updateDoc((prev) => ({ ...prev, igBioNote: e.target.value }))}
-                placeholder="Suggested Instagram bio…"
-                className="w-full resize-y bg-transparent text-sm outline-none"
-                style={{ color: COLORS.muted, ...editBoxStyle }}
-              />
-            ) : (
-              doc.igBioNote.trim() && (
-                <p className="text-sm" style={{ color: COLORS.muted }}>
-                  {doc.igBioNote}
-                </p>
-              )
-            )}
-          </div>
+          {editing ? (
+            <textarea
+              rows={2}
+              value={doc.igBioNote}
+              onChange={(e) => updateDoc((prev) => ({ ...prev, igBioNote: e.target.value }))}
+              placeholder="Suggested Instagram bio…"
+              className="mt-2 w-full resize-y bg-transparent text-[13px] outline-none"
+              style={{ color: COLORS.body, ...editBoxStyle }}
+            />
+          ) : (
+            doc.igBioNote.trim() && (
+              <p className="mt-2 text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
+                {doc.igBioNote}
+              </p>
+            )
+          )}
         </div>
 
         {/* Matched jobs card */}
@@ -792,6 +704,39 @@ export function ReviewNotesSheet({
                   borderRadius: "4px",
                 }}
               />
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={doc.closingCtaLabel}
+                  onChange={(e) =>
+                    updateDoc((prev) => ({ ...prev, closingCtaLabel: e.target.value }))
+                  }
+                  aria-label="Button text"
+                  placeholder="Button text"
+                  className="w-full bg-transparent text-sm font-bold text-white outline-none"
+                  style={{
+                    outline: "1.5px dashed rgba(255,255,255,0.5)",
+                    outlineOffset: "3px",
+                    borderRadius: "4px",
+                  }}
+                />
+                <input
+                  type="url"
+                  value={doc.closingCtaUrl}
+                  onChange={(e) =>
+                    updateDoc((prev) => ({ ...prev, closingCtaUrl: e.target.value }))
+                  }
+                  aria-label="Button link"
+                  placeholder="https://thegoodsort.vercel.app"
+                  className="w-full bg-transparent text-sm outline-none"
+                  style={{
+                    color: COLORS.greenSoft,
+                    outline: "1.5px dashed rgba(255,255,255,0.5)",
+                    outlineOffset: "3px",
+                    borderRadius: "4px",
+                  }}
+                />
+              </div>
             </>
           ) : (
             <>
@@ -799,6 +744,17 @@ export function ReviewNotesSheet({
               <p className="text-sm" style={{ color: COLORS.greenSoft }}>
                 {doc.closingBody}
               </p>
+              {doc.closingCtaUrl.trim() && (
+                <a
+                  href={doc.closingCtaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2.5 inline-flex w-max items-center rounded-full bg-white px-4 py-2 text-sm font-bold"
+                  style={{ color: COLORS.green }}
+                >
+                  {doc.closingCtaLabel}
+                </a>
+              )}
             </>
           )}
         </div>

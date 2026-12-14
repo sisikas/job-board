@@ -4,6 +4,7 @@ import {
   archiveReview,
   parseRating,
   parseReviewStatus,
+  resolveClosing,
   updateReview,
   type NotesCvPoint,
   type NotesMatchedJob,
@@ -45,18 +46,25 @@ function sanitizeNotesDoc(raw: unknown): ReviewNotesDoc | null | undefined {
   return {
     ringLabel: typeof doc.ringLabel === "string" ? doc.ringLabel.slice(0, 60) : "Nearly\nthere",
     headline: doc.headline.slice(0, 200),
-    quote: typeof doc.quote === "string" ? doc.quote.slice(0, 1000) : "",
-    signoff: typeof doc.signoff === "string" ? doc.signoff.slice(0, 120) : "Katie, The Good Sort",
+    quote: typeof doc.quote === "string" ? doc.quote.slice(0, 6000) : "",
     cvPoints,
     igLead: typeof doc.igLead === "string" ? doc.igLead.slice(0, 1000) : "",
     igBioNote: typeof doc.igBioNote === "string" ? doc.igBioNote.slice(0, 1000) : "",
     matchedJobs,
-    closingHeading:
-      typeof doc.closingHeading === "string" ? doc.closingHeading.slice(0, 200) : "Made your changes?",
-    closingBody:
-      typeof doc.closingBody === "string"
-        ? doc.closingBody.slice(0, 1000)
-        : "Reply to my email with your new CV and I’ll take one more look.",
+    ...(() => {
+      const closing = resolveClosing({
+        heading: doc.closingHeading,
+        body: doc.closingBody,
+        ctaLabel: doc.closingCtaLabel,
+        ctaUrl: doc.closingCtaUrl,
+      });
+      return {
+        closingHeading: closing.closingHeading.slice(0, 200),
+        closingBody: closing.closingBody.slice(0, 1000),
+        closingCtaLabel: closing.closingCtaLabel.slice(0, 80),
+        closingCtaUrl: closing.closingCtaUrl.slice(0, 500),
+      };
+    })(),
   };
 }
 

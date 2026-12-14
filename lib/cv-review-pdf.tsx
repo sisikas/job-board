@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
-import type { RatingValue, ReviewNotesDoc } from "@/lib/cv-review-shared";
+import { parseNoteBlocks, type RatingValue, type ReviewNotesDoc } from "@/lib/cv-review-shared";
 
 let fontsRegistered = false;
 
@@ -42,6 +42,7 @@ const BRAND = {
   green: "#517228",
   green2: "#63912F",
   greenSoft: "#E8EFDB",
+  track: "#F6E9BE",
   blue: "#4082A1",
   amber: "#B7791F",
   amberSoft: "#F8EBD2",
@@ -111,30 +112,91 @@ const styles = StyleSheet.create({
     color: BRAND.ink,
     marginBottom: 4,
   },
-  quote: {
-    fontSize: 12.5,
-    fontWeight: 600,
-    color: BRAND.ink,
-    lineHeight: 1.38,
-    marginBottom: 4,
-  },
-  signoff: {
-    fontSize: 10,
-    color: BRAND.muted,
-    fontWeight: 600,
-  },
-  twoCol: {
-    flexDirection: "row",
-    gap: 12,
+  note: {
     marginBottom: 12,
   },
-  colCard: {
+  noteHeading: {
+    fontSize: 10.5,
+    fontWeight: 700,
+    color: BRAND.ink,
+    marginTop: 6,
+    marginBottom: 3,
+  },
+  noteText: {
+    fontSize: 9.5,
+    color: BRAND.body,
+    lineHeight: 1.45,
+    marginBottom: 3,
+  },
+  bulletRow: {
+    flexDirection: "row",
+    marginBottom: 3,
+    paddingLeft: 2,
+  },
+  bulletDot: {
+    width: 10,
+    fontSize: 9.5,
+    color: BRAND.green2,
+    fontWeight: 700,
+  },
+  bulletText: {
     flex: 1,
-    backgroundColor: BRAND.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BRAND.line,
-    padding: 15,
+    fontSize: 9.5,
+    color: BRAND.body,
+    lineHeight: 1.45,
+  },
+  ratings: {
+    marginBottom: 12,
+  },
+  ratingRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 5,
+  },
+  ratingLabel: {
+    flex: 1,
+    fontSize: 10.5,
+    fontWeight: 700,
+    color: BRAND.ink,
+    paddingRight: 10,
+  },
+  track: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: BRAND.track,
+    borderRadius: 999,
+    padding: 2.5,
+  },
+  segment: {
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: 999,
+    fontSize: 8.5,
+    fontWeight: 700,
+    color: BRAND.muted,
+  },
+  igLead: {
+    fontSize: 9.5,
+    color: BRAND.body,
+    lineHeight: 1.45,
+  },
+  igBio: {
+    fontSize: 9.5,
+    color: BRAND.body,
+    lineHeight: 1.45,
+    marginTop: 4,
+  },
+  pinRow: {
+    flexDirection: "row",
+    gap: 5,
+    marginTop: 8,
+  },
+  pinImage: {
+    width: 68,
+    height: 68,
+    borderRadius: 6,
+    objectFit: "cover",
   },
   fullCard: {
     backgroundColor: BRAND.card,
@@ -149,51 +211,6 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     color: BRAND.ink,
     marginBottom: 8,
-  },
-  cvRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 6.5,
-    borderBottomWidth: 1,
-    borderBottomColor: BRAND.page,
-  },
-  cvRowLast: {
-    borderBottomWidth: 0,
-    paddingBottom: 0,
-  },
-  cvPointText: {
-    flex: 1,
-    fontSize: 10,
-    color: BRAND.body,
-    paddingRight: 8,
-  },
-  pill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    fontSize: 8.5,
-    fontWeight: 700,
-  },
-  igLead: {
-    fontSize: 10,
-    color: BRAND.body,
-    marginBottom: 8,
-  },
-  pinRow: {
-    flexDirection: "row",
-    gap: 5,
-    marginBottom: 8,
-  },
-  pinImage: {
-    width: 68,
-    height: 68,
-    borderRadius: 6,
-    objectFit: "cover",
-  },
-  igBio: {
-    fontSize: 9.5,
-    color: BRAND.muted,
   },
   jobItem: {
     marginBottom: 9,
@@ -229,21 +246,29 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     marginBottom: 3,
   },
+  closingCta: {
+    alignSelf: "flex-start",
+    marginTop: 10,
+    backgroundColor: "#FFFFFF",
+    color: BRAND.green,
+    fontSize: 10.5,
+    fontWeight: 700,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    textDecoration: "none",
+  },
   closingBody: {
     fontSize: 10.5,
     color: BRAND.greenSoft,
   },
 });
 
-function ratingPillColors(rating: RatingValue): { bg: string; fg: string; label: string } {
-  if (rating === "ready") {
-    return { bg: BRAND.greenSoft, fg: BRAND.green, label: "Great" };
-  }
-  if (rating === "nearly") {
-    return { bg: BRAND.amberSoft, fg: BRAND.amber, label: "Nearly" };
-  }
-  return { bg: BRAND.redSoft, fg: BRAND.red, label: "Fix this" };
-}
+const RATING_SEGMENTS: { id: RatingValue; label: string; bg: string }[] = [
+  { id: "ready", label: "Great", bg: BRAND.green2 },
+  { id: "nearly", label: "Nearly", bg: BRAND.amber },
+  { id: "needs_work", label: "Needs work", bg: BRAND.red },
+];
 
 export type PinnedImageForPdf = {
   id: string;
@@ -262,6 +287,8 @@ export async function renderChefReviewPdf({
 }): Promise<Buffer> {
   ensurePdfFonts();
   const logoPath = path.join(process.cwd(), "public", "logo.png");
+
+  const noteBlocks = parseNoteBlocks(doc.quote);
 
   const embeddablePins = pinnedImages
     .filter((img) => img.type === "image/jpeg" || img.type === "image/png")
@@ -288,55 +315,76 @@ export async function renderChefReviewPdf({
           </View>
           <View style={styles.verdictCopy}>
             <Text style={styles.headline}>{doc.headline}</Text>
-            {Boolean(doc.quote.trim()) && <Text style={styles.quote}>{doc.quote}</Text>}
-            {Boolean(doc.signoff.trim()) && <Text style={styles.signoff}>{doc.signoff}</Text>}
           </View>
         </View>
 
-        {/* Side-by-side CV + Instagram cards */}
-        <View style={styles.twoCol}>
-          <View style={styles.colCard}>
-            <Text style={styles.cardTitle}>Your CV</Text>
-            {doc.cvPoints.map((pt, index) => {
-              const pill = ratingPillColors(pt.rating);
-              const isLast = index === doc.cvPoints.length - 1;
-              return (
-                <View
-                  key={index}
-                  style={isLast ? [styles.cvRow, styles.cvRowLast] : styles.cvRow}
-                >
-                  <Text style={styles.cvPointText}>{pt.text}</Text>
-                  <Text
-                    style={[
-                      styles.pill,
-                      { backgroundColor: pill.bg, color: pill.fg },
-                    ]}
-                  >
-                    {pill.label}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-
-          <View style={styles.colCard}>
-            <Text style={styles.cardTitle}>Your Instagram</Text>
-            {Boolean(doc.igLead.trim()) && <Text style={styles.igLead}>{doc.igLead}</Text>}
-            {embeddablePins.length > 0 && (
-              <View style={styles.pinRow}>
-                {embeddablePins.map((pin) => (
-                  // eslint-disable-next-line jsx-a11y/alt-text
-                  <Image key={pin.id} src={pin.dataUri} style={styles.pinImage} />
-                ))}
+        {/* Ratings: one line each, same look as the review desk */}
+        <View style={styles.ratings}>
+          {doc.cvPoints.map((pt, index) => (
+            <View key={index} style={styles.ratingRow} wrap={false}>
+              <Text style={styles.ratingLabel}>{pt.text}</Text>
+              <View style={styles.track}>
+                {RATING_SEGMENTS.map((segment) => {
+                  const active = pt.rating === segment.id;
+                  return (
+                    <Text
+                      key={segment.id}
+                      style={
+                        active
+                          ? [styles.segment, { backgroundColor: segment.bg, color: "#FFFFFF" }]
+                          : styles.segment
+                      }
+                    >
+                      {segment.label}
+                    </Text>
+                  );
+                })}
               </View>
-            )}
-            {Boolean(doc.igBioNote.trim()) && <Text style={styles.igBio}>{doc.igBioNote}</Text>}
-          </View>
+            </View>
+          ))}
         </View>
+
+        {noteBlocks.length > 0 && (
+          <View style={styles.note}>
+            {noteBlocks.map((block, index) =>
+              block.type === "bullet" ? (
+                <View key={index} style={styles.bulletRow} wrap={false}>
+                  <Text style={styles.bulletDot}>&bull;</Text>
+                  <Text style={styles.bulletText}>{block.text}</Text>
+                </View>
+              ) : block.type === "heading" ? (
+                <Text key={index} style={styles.noteHeading}>
+                  {block.text}
+                </Text>
+              ) : (
+                <Text key={index} style={styles.noteText}>
+                  {block.text}
+                </Text>
+              )
+            )}
+          </View>
+        )}
+
+        {(Boolean(doc.igLead.trim()) ||
+          Boolean(doc.igBioNote.trim()) ||
+          embeddablePins.length > 0) && (
+        <View style={styles.ratings}>
+          {Boolean(doc.igLead.trim()) && <Text style={styles.igLead}>{doc.igLead}</Text>}
+          {embeddablePins.length > 0 && (
+            <View style={styles.pinRow}>
+              {embeddablePins.map((pin) => (
+                // eslint-disable-next-line jsx-a11y/alt-text
+                <Image key={pin.id} src={pin.dataUri} style={styles.pinImage} />
+              ))}
+            </View>
+          )}
+          {Boolean(doc.igBioNote.trim()) && <Text style={styles.igBio}>{doc.igBioNote}</Text>}
+        </View>
+        )}
 
         {/* Matched jobs */}
         {doc.matchedJobs.length > 0 && (
-          <View style={styles.fullCard}>
+          <View style={styles.fullCard} wrap={false}>
             <Text style={styles.cardTitle}>Jobs that fit you right now</Text>
             {doc.matchedJobs.map((job, idx) => {
               const isLast = idx === doc.matchedJobs.length - 1;
@@ -361,9 +409,14 @@ export async function renderChefReviewPdf({
         )}
 
         {/* Closing green card */}
-        <View style={styles.closingCard}>
+        <View style={styles.closingCard} wrap={false}>
           <Text style={styles.closingTitle}>{doc.closingHeading}</Text>
           <Text style={styles.closingBody}>{doc.closingBody}</Text>
+          {Boolean(doc.closingCtaUrl.trim()) && (
+            <Link src={doc.closingCtaUrl} style={styles.closingCta}>
+              {doc.closingCtaLabel}
+            </Link>
+          )}
         </View>
       </Page>
     </Document>

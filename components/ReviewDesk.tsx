@@ -7,6 +7,7 @@ import {
   ARCHIVE_RETENTION_DAYS,
   paymentTag,
   RETENTION_DAYS_AFTER_SENT,
+  RUBRIC_LABELS,
   type RatingValue,
   type ReviewDetail,
   type ReviewStatus,
@@ -62,11 +63,11 @@ type RubricField =
   | "ratingBio";
 
 const RUBRIC_ROWS: { key: RubricField; label: string }[] = [
-  { key: "ratingCvLayout", label: "CV layout & length" },
-  { key: "ratingExperience", label: "Experience shows the level" },
-  { key: "ratingProfile", label: "Profile / intro" },
-  { key: "ratingPhotography", label: "Food photography" },
-  { key: "ratingBio", label: "Instagram bio" },
+  { key: "ratingCvLayout", label: RUBRIC_LABELS.ratingCvLayout },
+  { key: "ratingExperience", label: RUBRIC_LABELS.ratingExperience },
+  { key: "ratingProfile", label: RUBRIC_LABELS.ratingProfile },
+  { key: "ratingPhotography", label: RUBRIC_LABELS.ratingPhotography },
+  { key: "ratingBio", label: RUBRIC_LABELS.ratingBio },
 ];
 
 type DraftFields = {

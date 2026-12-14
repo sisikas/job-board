@@ -54,14 +54,115 @@ export type ReviewNotesDoc = {
   ringLabel: string;
   headline: string;
   quote: string;
-  signoff: string;
   cvPoints: NotesCvPoint[];
   igLead: string;
   igBioNote: string;
   matchedJobs: NotesMatchedJob[];
   closingHeading: string;
   closingBody: string;
+  closingCtaLabel: string;
+  closingCtaUrl: string;
 };
+
+/** The five rating rows, worded exactly as on the review desk. */
+export const RUBRIC_LABELS = {
+  ratingCvLayout: "CV layout & length",
+  ratingExperience: "Experience shows the level",
+  ratingProfile: "Profile / intro",
+  ratingPhotography: "Food photography",
+  ratingBio: "Instagram bio",
+} as const;
+
+type RatedFields = Pick<
+  ReviewDetail,
+  | "ratingCvLayout"
+  | "ratingExperience"
+  | "ratingProfile"
+  | "ratingPhotography"
+  | "ratingBio"
+  | "noInstagram"
+>;
+
+/** Rows for the PDF, straight from what was rated on the review desk (unrated rows are left out). */
+export function ratingRowsFromReview(review: RatedFields): NotesCvPoint[] {
+  const rows: NotesCvPoint[] = [];
+  const add = (key: keyof typeof RUBRIC_LABELS, rating: RatingValue | null) => {
+    if (rating) rows.push({ text: RUBRIC_LABELS[key], rating });
+  };
+  add("ratingCvLayout", review.ratingCvLayout);
+  add("ratingExperience", review.ratingExperience);
+  add("ratingProfile", review.ratingProfile);
+  if (!review.noInstagram) {
+    add("ratingPhotography", review.ratingPhotography);
+    add("ratingBio", review.ratingBio);
+  }
+  return rows;
+}
+
+export type NoteBlock =
+  | { type: "heading"; text: string }
+  | { type: "bullet"; text: string }
+  | { type: "text"; text: string };
+
+const BULLET_MARKER = /^([*\-\u2022\u2013]|\d+[.)])\s+/;
+
+/**
+ * Turns the free-text review into tidy blocks: lines starting with * - or a
+ * number become bullets, a short line without a full stop becomes a heading,
+ * anything else is a normal paragraph.
+ */
+export function parseNoteBlocks(raw: string): NoteBlock[] {
+  const cleaned = raw
+    .trim()
+    .replace(/^[\u201C"]+/, "")
+    .replace(/[\u201D"]+$/, "");
+  const blocks: NoteBlock[] = [];
+  for (const line of cleaned.split(/\r?\n/)) {
+    const text = line.trim();
+    if (!text) continue;
+    if (BULLET_MARKER.test(text)) {
+      blocks.push({ type: "bullet", text: text.replace(BULLET_MARKER, "") });
+    } else if (text.length <= 60 && !/[.!?:,;]$/.test(text)) {
+      blocks.push({ type: "heading", text });
+    } else {
+      blocks.push({ type: "text", text });
+    }
+  }
+  return blocks;
+}
+
+export const SITE_HOME_URL = "https://thegoodsort.vercel.app";
+
+export const DEFAULT_CLOSING = {
+  heading: "Find your next kitchen",
+  body: "Browse the latest chef jobs on The Good Sort.",
+  ctaLabel: "Browse jobs",
+  ctaUrl: SITE_HOME_URL,
+} as const;
+
+/** Fills the green closing card, and swaps the old "send me your changes" text for the website call to action. */
+export function resolveClosing(raw: {
+  heading?: unknown;
+  body?: unknown;
+  ctaLabel?: unknown;
+  ctaUrl?: unknown;
+}): Pick<ReviewNotesDoc, "closingHeading" | "closingBody" | "closingCtaLabel" | "closingCtaUrl"> {
+  const heading = typeof raw.heading === "string" ? raw.heading : "";
+  const body = typeof raw.body === "string" ? raw.body : "";
+  const offersChanges =
+    heading.trim() === "Made your changes?" || /^reply to my email/i.test(body.trim());
+  const useDefaults = offersChanges || (!heading.trim() && !body.trim());
+  return {
+    closingHeading: useDefaults ? DEFAULT_CLOSING.heading : heading,
+    closingBody: useDefaults ? DEFAULT_CLOSING.body : body,
+    closingCtaLabel:
+      typeof raw.ctaLabel === "string" && raw.ctaLabel.trim()
+        ? raw.ctaLabel
+        : DEFAULT_CLOSING.ctaLabel,
+    closingCtaUrl:
+      typeof raw.ctaUrl === "string" && raw.ctaUrl.trim() ? raw.ctaUrl : DEFAULT_CLOSING.ctaUrl,
+  };
+}
 
 export type ReviewSummary = {
   id: string;
@@ -146,37 +247,16 @@ function deriveRingLabel(review: ReviewDetail): string {
   return "Needs a\nrework";
 }
 
-function defaultCvPointText(area: "layout" | "experience" | "profile", rating: RatingValue): string {
-  if (area === "layout") {
-    if (rating === "ready") return "Layout & length";
-    if (rating === "nearly") return "Tighten the layout so it reads cleanly on one page";
-    return "Cut it down to one clean, easy-to-scan page";
-  }
-  if (area === "experience") {
-    if (rating === "ready") return "Experience clearly shows your level";
-    if (rating === "nearly") return "Lead each kitchen with covers, section, and team size";
-    return "Rewrite roles around sections run, covers, and responsibility";
-  }
-  if (rating === "ready") return "Profile & intro";
-  if (rating === "nearly") return "Sharpen the intro around what you cook and want next";
-  return "Swap the generic intro for one line on your cooking";
-}
-
 export function buildDefaultNotesDoc(
   review: ReviewDetail,
   matchedJobs: NotesMatchedJob[]
 ): ReviewNotesDoc {
   const first = firstName(review.name);
   const noteTrimmed = review.reviewerNote.trim();
-  const firstParagraph = noteTrimmed.split(/\r?\n(?:\s*\r?\n)+/)[0]?.trim() ?? "";
 
-  const quote = firstParagraph
-    ? `“${firstParagraph.replace(/^[“"]+|[”"]+$/g, "")}”`
-    : `“You’ve got good kitchen miles behind you — let’s make your CV say it clearly for ${review.roleWanted} roles.”`;
-
-  const layoutRating = review.ratingCvLayout ?? "ready";
-  const expRating = review.ratingExperience ?? "nearly";
-  const profileRating = review.ratingProfile ?? "needs_work";
+  const quote =
+    noteTrimmed ||
+    `You’ve got good kitchen miles behind you — let’s make your CV say it clearly for ${review.roleWanted} roles.`;
 
   // The Instagram notes start empty so they are always written by hand.
   const igLead = "";
@@ -186,17 +266,11 @@ export function buildDefaultNotesDoc(
     ringLabel: deriveRingLabel(review),
     headline: `Your review, ${first}`,
     quote,
-    signoff: "Katie, The Good Sort",
-    cvPoints: [
-      { text: defaultCvPointText("layout", layoutRating), rating: layoutRating },
-      { text: defaultCvPointText("experience", expRating), rating: expRating },
-      { text: defaultCvPointText("profile", profileRating), rating: profileRating },
-    ],
+    cvPoints: ratingRowsFromReview(review),
     igLead,
     igBioNote,
     matchedJobs,
-    closingHeading: "Made your changes?",
-    closingBody: "Reply to my email with your new CV and I’ll take one more look.",
+    ...resolveClosing({}),
   };
 }
 
