@@ -13,6 +13,7 @@ import {
   type ReviewNotesDoc,
   type ReviewStatus,
 } from "@/lib/cv-review-shared";
+import { renderReviewEmail } from "@/lib/cv-review-email";
 
 const COLORS = {
   outerBg: "#F6E9BE",
@@ -70,6 +71,32 @@ export function ReviewNotesSheet({
     () => initialReview.images.filter((img) => img.tag === "pin").slice(0, 3),
     [initialReview.images]
   );
+
+  const email = useMemo(() => renderReviewEmail({ name: initialReview.name }), [initialReview.name]);
+  const [emailNotice, setEmailNotice] = useState("");
+
+  async function copyText(value: string, message: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setEmailNotice(message);
+    } catch {
+      setEmailNotice("Could not copy. Select the text and copy it by hand.");
+    }
+  }
+
+  async function copyEmailForGmail() {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([email.html], { type: "text/html" }),
+          "text/plain": new Blob([email.text], { type: "text/plain" }),
+        }),
+      ]);
+      setEmailNotice("Email copied. In Gmail, click the message body and paste.");
+    } catch {
+      setEmailNotice("Could not copy. Select the preview below, copy it, and paste it into Gmail.");
+    }
+  }
 
   const noteBlocks = useMemo(() => parseNoteBlocks(doc.quote), [doc.quote]);
 
@@ -762,6 +789,57 @@ export function ReviewNotesSheet({
         <p className="mt-2 text-center text-[22px] font-bold" style={{ color: COLORS.green }}>
           Wishing you all the luck!! 🤞🤞🤞
         </p>
+      </div>
+
+      {/* Email to send with the PDF: same look as the job alert emails */}
+      <div
+        className="mx-auto flex w-full max-w-[740px] flex-col gap-3 rounded-2xl p-5"
+        style={{ background: COLORS.card }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold" style={{ color: COLORS.ink }}>
+            Email to {initialReview.name.trim().split(/\s+/)[0] || "the chef"}
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void copyText(email.subject, "Subject copied. Paste it into Gmail’s subject line.")}
+              className="rounded-full px-3.5 py-2 text-xs font-bold cursor-pointer"
+              style={{ background: COLORS.outerBg, color: COLORS.body }}
+            >
+              Copy subject
+            </button>
+            <button
+              type="button"
+              onClick={() => void copyEmailForGmail()}
+              className="rounded-full px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+              style={{ background: COLORS.green }}
+            >
+              Copy email for Gmail
+            </button>
+            <button
+              type="button"
+              onClick={() => void copyText(initialReview.email, "Email address copied.")}
+              className="rounded-full px-3.5 py-2 text-xs font-bold cursor-pointer"
+              style={{ background: COLORS.outerBg, color: COLORS.body }}
+            >
+              Copy address
+            </button>
+          </div>
+        </div>
+        {emailNotice && (
+          <p className="text-xs font-semibold" style={{ color: COLORS.green }}>
+            {emailNotice}
+          </p>
+        )}
+        <p className="text-xs" style={{ color: COLORS.muted }}>
+          Subject: {email.subject}. Attach {email.pdfFilename} before sending.
+        </p>
+        <div
+          className="overflow-hidden rounded-xl bg-white p-3"
+          style={{ boxShadow: `inset 0 0 0 1.5px ${COLORS.line}` }}
+          dangerouslySetInnerHTML={{ __html: email.html }}
+        />
       </div>
     </div>
   );
