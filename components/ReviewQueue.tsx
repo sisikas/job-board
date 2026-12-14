@@ -464,6 +464,7 @@ export function ReviewQueue({
             const pill = statusPillStyle(review.status);
             const wait = formatWaiting(review, nowMs);
             const hasIg = !review.noInstagram && Boolean(review.instagramHandle);
+            const isSent = review.status === "sent";
 
             const confirming = confirmId === review.id;
             const removing = removingId === review.id;
@@ -471,8 +472,13 @@ export function ReviewQueue({
             return (
               <div
                 key={review.id}
-                className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto_auto_auto] items-center gap-3.5 rounded-[14px] px-4 py-3.5 transition-shadow hover:shadow-[0_8px_20px_-14px_rgba(33,28,20,0.4)]"
-                style={{ background: COLORS.panel }}
+                className={
+                  "grid grid-cols-[1fr_auto_auto] sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto_auto_auto] items-center gap-3.5 rounded-[14px] px-4 py-3.5 transition-all " +
+                  (isSent
+                    ? "opacity-50 hover:opacity-100"
+                    : "hover:shadow-[0_8px_20px_-14px_rgba(33,28,20,0.4)]")
+                }
+                style={{ background: isSent ? "rgba(253, 250, 246, 0.55)" : COLORS.panel }}
               >
               <Link
                 href={`/admin/reviews/${review.id}`}
