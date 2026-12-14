@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import {
   ARCHIVE_RETENTION_DAYS,
   paymentTag,
+  type PaymentTag,
   type ReviewStatus,
   type ReviewSummary,
 } from "@/lib/cv-review-shared";
@@ -28,6 +29,8 @@ const COLORS = {
 } as const;
 
 type StatusFilter = "all" | ReviewStatus;
+type PaymentFilter = "all" | PaymentTag;
+type DateSort = "newest" | "oldest";
 
 function formatWaiting(review: ReviewSummary, nowMs: number): { label: string; overdue: boolean } {
   if (review.status === "sent") {
@@ -84,6 +87,158 @@ function TierPill({
   );
 }
 
+function FilterIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M2.5 3.75h11M4.75 8h6.5M6.75 12.25h2.5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function SortIcon({ direction }: { direction: DateSort }) {
+  // Three bars that shrink, plus an arrow showing which way the dates run.
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <path
+        d={direction === "newest" ? "M2 4.5h6.5M2 9h4.5M2 13.5h2.5" : "M2 4.5h2.5M2 9h4.5M2 13.5h6.5"}
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d={
+          direction === "newest"
+            ? "M13.5 3.5v11M10.75 11.75 13.5 14.5l2.75-2.75"
+            : "M13.5 14.5v-11M10.75 6.25 13.5 3.5l2.75 2.75"
+        }
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const PAYMENT_OPTIONS: { id: PaymentTag; label: string; dot: string }[] = [
+  { id: "PAID", label: "Paid", dot: COLORS.green },
+  { id: "FREE", label: "Free", dot: "#9DB77A" },
+  { id: "PAID PENDING", label: "Pending", dot: COLORS.amber },
+];
+
+function ToolbarDivider() {
+  return <span className="hidden h-6 w-px sm:block" style={{ background: COLORS.line }} />;
+}
+
+function FilterToolbar({
+  statusChips,
+  statusFilter,
+  onStatus,
+  paymentCounts,
+  paymentFilter,
+  onPayment,
+  dateSort,
+  onSort,
+}: {
+  statusChips: { id: StatusFilter; label: string; count: number }[];
+  statusFilter: StatusFilter;
+  onStatus: (next: StatusFilter) => void;
+  paymentCounts: Record<PaymentTag, number>;
+  paymentFilter: PaymentFilter;
+  onPayment: (next: PaymentFilter) => void;
+  dateSort: DateSort;
+  onSort: (next: DateSort) => void;
+}) {
+  const sortLabel = dateSort === "newest" ? "Newest first" : "Oldest first";
+  return (
+    <div
+      role="toolbar"
+      aria-label="Filter and sort CV reviews"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-3 py-2.5"
+      style={{ background: COLORS.panel, boxShadow: `inset 0 0 0 1.5px ${COLORS.line}` }}
+    >
+      <span className="grid h-8 w-8 place-items-center" style={{ color: COLORS.muted }}>
+        <FilterIcon />
+      </span>
+
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Status">
+        {statusChips.map((chip) => {
+          const active = statusFilter === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onStatus(chip.id)}
+              className="h-8 rounded-lg px-2.5 text-sm font-semibold cursor-pointer"
+              style={
+                active
+                  ? { background: COLORS.greenSoft, color: COLORS.green }
+                  : { background: "transparent", color: COLORS.muted }
+              }
+            >
+              {chip.label}
+              {chip.count > 0 && (
+                <span className="ml-1.5 tabular-nums opacity-70">{chip.count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <ToolbarDivider />
+
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Payment">
+        {PAYMENT_OPTIONS.map((option) => {
+          const active = paymentFilter === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={active}
+              title={active ? `Showing ${option.label}. Click to clear.` : `Show ${option.label}`}
+              onClick={() => onPayment(active ? "all" : option.id)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold cursor-pointer"
+              style={
+                active
+                  ? { background: COLORS.greenSoft, color: COLORS.green }
+                  : { background: "transparent", color: COLORS.muted }
+              }
+            >
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: option.dot }}
+                aria-hidden="true"
+              />
+              {option.label}
+              {paymentCounts[option.id] > 0 && (
+                <span className="tabular-nums opacity-70">{paymentCounts[option.id]}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onSort(dateSort === "newest" ? "oldest" : "newest")}
+        aria-label={`Sort by date: ${sortLabel}. Click to reverse.`}
+        title={`${sortLabel} (click to reverse)`}
+        className="ml-auto inline-flex h-8 items-center gap-2 rounded-lg px-2.5 text-sm font-semibold cursor-pointer"
+        style={{ background: COLORS.page, color: COLORS.ink }}
+      >
+        <SortIcon direction={dateSort} />
+        <span className="hidden sm:inline">{dateSort === "newest" ? "Newest" : "Oldest"}</span>
+      </button>
+    </div>
+  );
+}
+
 function statusPillStyle(status: ReviewStatus): { bg: string; fg: string; label: string } {
   if (status === "in_review") {
     return { bg: COLORS.amberSoft, fg: COLORS.amber, label: "In review" };
@@ -104,7 +259,8 @@ export function ReviewQueue({
   paymentsKnown: boolean;
 }) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [fullOnly, setFullOnly] = useState(false);
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("all");
+  const [dateSort, setDateSort] = useState<DateSort>("newest");
   const [items, setItems] = useState(reviews);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -181,12 +337,27 @@ export function ReviewQueue({
   }
 
   const filtered = useMemo(() => {
-    return items.filter((r) => {
+    const matched = items.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
-      if (fullOnly && r.tier !== "full") return false;
+      if (paymentFilter !== "all" && paymentTag(r.tier, r.paidAt, paymentsKnown) !== paymentFilter) {
+        return false;
+      }
       return true;
     });
-  }, [items, statusFilter, fullOnly]);
+    return matched.sort((a, b) => {
+      const aMs = Date.parse(a.createdAt);
+      const bMs = Date.parse(b.createdAt);
+      const aTime = Number.isNaN(aMs) ? 0 : aMs;
+      const bTime = Number.isNaN(bMs) ? 0 : bMs;
+      return dateSort === "newest" ? bTime - aTime : aTime - bTime;
+    });
+  }, [items, statusFilter, paymentFilter, paymentsKnown, dateSort]);
+
+  const paymentCounts = useMemo(() => {
+    const counts: Record<PaymentTag, number> = { PAID: 0, FREE: 0, "PAID PENDING": 0 };
+    for (const r of items) counts[paymentTag(r.tier, r.paidAt, paymentsKnown)] += 1;
+    return counts;
+  }, [items, paymentsKnown]);
 
   const statusChips: { id: StatusFilter; label: string; count: number }[] = [
     { id: "all", label: "All", count: items.length },
@@ -262,53 +433,16 @@ export function ReviewQueue({
         </p>
       )}
 
-      {/* Filter chips */}
-      <div className="flex flex-wrap items-center gap-2">
-        {statusChips.map((chip) => {
-          const active = statusFilter === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setStatusFilter(chip.id)}
-              className="rounded-full px-3.5 py-2 text-sm font-semibold transition-all cursor-pointer"
-              style={
-                active
-                  ? { background: COLORS.green, color: "#fff" }
-                  : {
-                      background: COLORS.panel,
-                      color: COLORS.body,
-                      boxShadow: `inset 0 0 0 1.5px ${COLORS.line}`,
-                    }
-              }
-            >
-              {chip.label}
-              {chip.count > 0 && (
-                <span className="ml-1.5 opacity-75 tabular-nums">{chip.count}</span>
-              )}
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          aria-pressed={fullOnly}
-          onClick={() => setFullOnly((v) => !v)}
-          className="rounded-full px-3.5 py-2 text-sm font-semibold transition-all cursor-pointer"
-          style={
-            fullOnly
-              ? { background: COLORS.green, color: "#fff" }
-              : {
-                  background: COLORS.panel,
-                  color: COLORS.body,
-                  boxShadow: `inset 0 0 0 1.5px ${COLORS.line}`,
-                }
-          }
-        >
-          Full reviews only
-        </button>
-      </div>
+      <FilterToolbar
+        statusChips={statusChips}
+        statusFilter={statusFilter}
+        onStatus={setStatusFilter}
+        paymentCounts={paymentCounts}
+        paymentFilter={paymentFilter}
+        onPayment={setPaymentFilter}
+        dateSort={dateSort}
+        onSort={setDateSort}
+      />
 
       {/* Queue list */}
       {filtered.length === 0 ? (
