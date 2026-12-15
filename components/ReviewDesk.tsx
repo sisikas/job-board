@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PendingPaymentEmail } from "@/components/PendingPaymentEmail";
 import {
   ARCHIVE_RETENTION_DAYS,
   paymentTag,
@@ -337,6 +338,16 @@ export function ReviewDesk({
           )}
         </div>
       </div>
+
+      {/* Chose the paid review but has not paid: ready-made nudge email */}
+      {!initialReview.archivedAt &&
+        paymentTag(initialReview.tier, initialReview.paidAt, paymentsKnown) === "PAID PENDING" && (
+          <PendingPaymentEmail
+            reviewId={initialReview.id}
+            name={initialReview.name}
+            email={initialReview.email}
+          />
+        )}
 
       {/* Two-column workspace: Left CV, Right Instagram */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">

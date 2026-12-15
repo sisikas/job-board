@@ -133,6 +133,9 @@ export function parseNoteBlocks(raw: string): NoteBlock[] {
 
 export const SITE_HOME_URL = "https://thegoodsort.vercel.app";
 
+/** Stripe payment link for the £25 full CV review. */
+export const STRIPE_CV_REVIEW_URL = "https://buy.stripe.com/3cI7sE4hHfSh6Ha9983wQ01";
+
 export const DEFAULT_CLOSING = {
   heading: "Find your next kitchen",
   body: "Browse the latest chef jobs on The Good Sort.",

@@ -9,10 +9,9 @@ import {
   CV_MAX_BYTES,
   RETENTION_DAYS_AFTER_SENT,
   ROLE_CHIPS,
+  STRIPE_CV_REVIEW_URL,
   type ReviewTier,
 } from "@/lib/cv-review-shared";
-
-const STRIPE_CV_REVIEW_URL = "https://buy.stripe.com/3cI7sE4hHfSh6Ha9983wQ01";
 
 const COLORS = {
   page: "#F6E9BE",
