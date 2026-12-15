@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { renderPendingEmail } from "@/lib/cv-pending-email";
+import { formatShortDate } from "@/lib/cv-review-shared";
 
 const COLORS = {
   page: "#F6E9BE",
@@ -23,17 +24,40 @@ export function PendingPaymentEmail({
   reviewId,
   name,
   email: chefEmail,
+  nudgeSentAt,
 }: {
   reviewId: string;
   name: string;
   email: string;
+  nudgeSentAt: string | null;
 }) {
   const email = useMemo(
     () => renderPendingEmail({ name, email: chefEmail, reviewId }),
     [name, chefEmail, reviewId]
   );
   const [notice, setNotice] = useState("");
+  const [sentAt, setSentAt] = useState<string | null>(nudgeSentAt);
+  const [marking, setMarking] = useState(false);
   const first = name.trim().split(/\s+/)[0] || "them";
+
+  async function setSent(sent: boolean) {
+    setMarking(true);
+    try {
+      const res = await fetch(`/api/admin/reviews/${reviewId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nudgeSent: sent }),
+      });
+      if (!res.ok) throw new Error("failed");
+      const body = (await res.json()) as { review?: { nudgeSentAt?: string | null } };
+      setSentAt(body.review?.nudgeSentAt ?? null);
+      setNotice(sent ? "Marked as sent." : "Mark removed.");
+    } catch {
+      setNotice("Could not save that. Try again.");
+    } finally {
+      setMarking(false);
+    }
+  }
 
   async function copyText(value: string, message: string) {
     try {
@@ -78,6 +102,14 @@ export function PendingPaymentEmail({
           >
             PAID PENDING
           </span>
+          {sentAt && (
+            <span
+              className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+              style={{ background: COLORS.page, color: COLORS.body }}
+            >
+              &#10003; Emailed {formatShortDate(sentAt)}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -95,6 +127,19 @@ export function PendingPaymentEmail({
             style={{ background: COLORS.green }}
           >
             Copy email for Gmail
+          </button>
+          <button
+            type="button"
+            disabled={marking}
+            onClick={() => void setSent(!sentAt)}
+            className="rounded-full px-3.5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
+            style={
+              sentAt
+                ? { background: COLORS.page, color: COLORS.body }
+                : { background: COLORS.panel, color: COLORS.green, boxShadow: `inset 0 0 0 1.5px ${COLORS.green}` }
+            }
+          >
+            {sentAt ? "Undo sent mark" : "Mark as sent"}
           </button>
           <button
             type="button"

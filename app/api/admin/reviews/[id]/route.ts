@@ -5,6 +5,7 @@ import {
   parseRating,
   parseReviewStatus,
   resolveClosing,
+  setReviewNudgeSent,
   updateReview,
   type NotesCvPoint,
   type NotesMatchedJob,
@@ -91,6 +92,15 @@ export async function PATCH(
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+
+  if ("nudgeSent" in body) {
+    if (typeof body.nudgeSent !== "boolean") {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    const marked = await setReviewNudgeSent(id, body.nudgeSent);
+    if (!marked) return NextResponse.json({ error: "Not found." }, { status: 404 });
+    return NextResponse.json({ review: marked });
   }
 
   const patch: UpdateReviewPatch = {};

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ARCHIVE_RETENTION_DAYS,
+  formatShortDate,
   paymentTag,
   type PaymentTag,
   type ReviewStatus,
@@ -73,17 +74,29 @@ function TierPill({
   review,
   paymentsKnown,
 }: {
-  review: Pick<ReviewSummary, "tier" | "paidAt">;
+  review: Pick<ReviewSummary, "tier" | "paidAt" | "nudgeSentAt">;
   paymentsKnown: boolean;
 }) {
   const pill = tierPillStyle(review, paymentsKnown);
+  const emailed = pill.label === "PAID PENDING" && review.nudgeSentAt;
   return (
-    <span
-      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
-      style={{ background: pill.bg, color: pill.fg }}
-    >
-      {pill.label}
-    </span>
+    <>
+      <span
+        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
+        style={{ background: pill.bg, color: pill.fg }}
+      >
+        {pill.label}
+      </span>
+      {emailed && (
+        <span
+          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
+          style={{ background: COLORS.page, color: COLORS.body }}
+          title="You marked the discount email as sent"
+        >
+          &#10003; Emailed {formatShortDate(review.nudgeSentAt)}
+        </span>
+      )}
+    </>
   );
 }
 

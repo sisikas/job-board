@@ -189,6 +189,8 @@ export type ReviewSummary = {
   archivedAt: string | null;
   /** Set when Stripe confirms the £25 payment. */
   paidAt: string | null;
+  /** When the "finish your payment" email was sent, if it was. */
+  nudgeSentAt: string | null;
 };
 
 export type PaymentTag = "FREE" | "PAID" | "PAID PENDING";
@@ -202,6 +204,14 @@ export function paymentTag(
   if (tier === "quick") return "FREE";
   if (paidAt || !paymentsKnown) return "PAID";
   return "PAID PENDING";
+}
+
+/** "Dec 15" in UTC, the same style the review list uses for sent dates. */
+export function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(date);
 }
 
 export type ReviewDetail = ReviewSummary & {

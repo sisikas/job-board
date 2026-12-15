@@ -346,6 +346,7 @@ export function ReviewDesk({
             reviewId={initialReview.id}
             name={initialReview.name}
             email={initialReview.email}
+            nudgeSentAt={initialReview.nudgeSentAt}
           />
         )}
 

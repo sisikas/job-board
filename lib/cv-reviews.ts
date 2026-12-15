@@ -113,6 +113,7 @@ type ReviewRow = {
   files_deleted_at: Date | string | null;
   archived_at: Date | string | null;
   paid_at: Date | string | null;
+  nudge_sent_at: Date | string | null;
 };
 
 type ReviewImageRow = {
@@ -193,6 +194,7 @@ export function ensureReviewTables(): Promise<void> {
       await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS user_id text`;
       await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS archived_at timestamptz`;
       await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS paid_at timestamptz`;
+      await sql`ALTER TABLE reviews ADD COLUMN IF NOT EXISTS nudge_sent_at timestamptz`;
       await sql`
         CREATE INDEX IF NOT EXISTS reviews_archived_idx
         ON reviews (archived_at)
@@ -427,6 +429,7 @@ function rowToSummary(row: ReviewRow): ReviewSummary {
     filesDeletedAt: optionalStamp(row.files_deleted_at),
     archivedAt: optionalStamp(row.archived_at),
     paidAt: optionalStamp(row.paid_at),
+    nudgeSentAt: optionalStamp(row.nudge_sent_at),
   };
 }
 
@@ -501,7 +504,7 @@ export async function createReview(input: CreateReviewInput): Promise<ReviewSumm
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at, nudge_sent_at
   `;
   return rowToSummary(rows[0]);
 }
@@ -558,7 +561,7 @@ export async function listReviews(): Promise<ReviewSummary[]> {
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, NULL::jsonb AS notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at, nudge_sent_at
     FROM reviews
     WHERE archived_at IS NULL
     ORDER BY
@@ -585,7 +588,7 @@ export async function getReview(id: string): Promise<ReviewDetail | null> {
         cv_filename, cv_mime, cv_size,
         rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
         instagram_bio, reviewer_note, notes_doc,
-        created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
+        created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at, nudge_sent_at
       FROM reviews
       WHERE id = ${id}
       LIMIT 1
@@ -688,7 +691,7 @@ export async function listArchivedReviews(): Promise<ReviewSummary[]> {
       cv_filename, cv_mime, cv_size,
       rating_cv_layout, rating_experience, rating_profile, rating_photography, rating_bio,
       instagram_bio, reviewer_note, NULL::jsonb AS notes_doc,
-      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at
+      created_at, updated_at, sent_at, files_deleted_at, archived_at, paid_at, nudge_sent_at
     FROM reviews
     WHERE archived_at IS NOT NULL
     ORDER BY archived_at DESC
@@ -718,6 +721,20 @@ export async function archiveReview(id: string): Promise<boolean> {
     RETURNING id
   `;
   return rows.length > 0;
+}
+
+/** Remembers that the "finish your payment" email went out (or clears it again). */
+export async function setReviewNudgeSent(id: string, sent: boolean): Promise<ReviewDetail | null> {
+  if (!isValidUuid(id)) return null;
+  await ensureReviewTables();
+  const rows = await getSql()<{ id: string }[]>`
+    UPDATE reviews
+    SET nudge_sent_at = ${sent ? new Date() : null}
+    WHERE id = ${id}
+    RETURNING id
+  `;
+  if (rows.length === 0) return null;
+  return getReview(id);
 }
 
 /** Records that Stripe has received the £25 for this full review. */
