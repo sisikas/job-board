@@ -33,14 +33,13 @@ export function renderPendingEmail(chef: { name: string; email: string; reviewId
   paymentUrl: string;
 } {
   const first = firstName(chef.name);
-  const subject = "Your CV check is waiting for you";
+  const subject = "Your CV is waiting for u";
   const paymentUrl = pendingPaymentUrl(chef);
 
   const greeting = first ? `Heyy ${first},` : "Heyy,";
   const noteLines = [
     greeting,
-    "I saw that ur application for a CV review is half finished.",
-    "It\u2019s still saved, so you can finish it in a minute.",
+    "I saw that ur application for a CV review is half finished. It\u2019s still saved, so you can finish it in a minute.",
     "Let\u2019s get you a CV that opens doors \u{1F60F}!!",
     "Kate x",
   ];

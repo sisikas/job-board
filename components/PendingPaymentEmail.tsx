@@ -157,8 +157,7 @@ export function PendingPaymentEmail({
         </p>
       )}
       <p className="text-xs" style={{ color: COLORS.muted }}>
-        Subject: {email.subject}. The button opens their own payment link, so their email is
-        filled in and the payment lands on this review.
+        Subject: {email.subject}
       </p>
       <div
         className="overflow-hidden rounded-xl bg-white p-3"
