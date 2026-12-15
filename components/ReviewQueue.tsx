@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ARCHIVE_RETENTION_DAYS,
-  formatShortDate,
   paymentTag,
   type PaymentTag,
   type ReviewStatus,
@@ -74,29 +73,17 @@ function TierPill({
   review,
   paymentsKnown,
 }: {
-  review: Pick<ReviewSummary, "tier" | "paidAt" | "nudgeSentAt">;
+  review: Pick<ReviewSummary, "tier" | "paidAt">;
   paymentsKnown: boolean;
 }) {
   const pill = tierPillStyle(review, paymentsKnown);
-  const emailed = pill.label === "PAID PENDING" && review.nudgeSentAt;
   return (
-    <>
-      <span
-        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
-        style={{ background: pill.bg, color: pill.fg }}
-      >
-        {pill.label}
-      </span>
-      {emailed && (
-        <span
-          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
-          style={{ background: COLORS.page, color: COLORS.body }}
-          title="You marked the discount email as sent"
-        >
-          &#10003; Emailed {formatShortDate(review.nudgeSentAt)}
-        </span>
-      )}
-    </>
+    <span
+      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap sm:py-1"
+      style={{ background: pill.bg, color: pill.fg }}
+    >
+      {pill.label}
+    </span>
   );
 }
 
@@ -477,7 +464,11 @@ export function ReviewQueue({
             const pill = statusPillStyle(review.status);
             const wait = formatWaiting(review, nowMs);
             const hasIg = !review.noInstagram && Boolean(review.instagramHandle);
-            const isSent = review.status === "sent";
+            // Sent reviews, and PAID PENDING people you already emailed, fade into the background.
+            const isSent =
+              review.status === "sent" ||
+              (Boolean(review.nudgeSentAt) &&
+                paymentTag(review.tier, review.paidAt, paymentsKnown) === "PAID PENDING");
 
             const confirming = confirmId === review.id;
             const removing = removingId === review.id;
@@ -507,12 +498,14 @@ export function ReviewQueue({
                   {/* Mobile-only IG + status line */}
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden">
                     <TierPill review={review} paymentsKnown={paymentsKnown} />
-                    <span
-                      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
-                      style={{ background: pill.bg, color: pill.fg }}
-                    >
-                      {pill.label}
-                    </span>
+                    {review.status !== "new" && (
+                      <span
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
+                        style={{ background: pill.bg, color: pill.fg }}
+                      >
+                        {pill.label}
+                      </span>
+                    )}
                     <span
                       className="text-xs font-bold"
                       style={{ color: hasIg ? COLORS.blue : COLORS.faint }}
@@ -536,18 +529,12 @@ export function ReviewQueue({
 
                 <div className="hidden sm:flex items-center gap-1.5">
                   <TierPill review={review} paymentsKnown={paymentsKnown} />
-                  <span
-                    className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap"
-                    style={{ background: pill.bg, color: pill.fg }}
-                  >
-                    {pill.label}
-                  </span>
-                  {wait.overdue && (
+                  {review.status !== "new" && (
                     <span
                       className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap"
-                      style={{ background: COLORS.redSoft, color: COLORS.red }}
+                      style={{ background: pill.bg, color: pill.fg }}
                     >
-                      Waiting {wait.label}
+                      {pill.label}
                     </span>
                   )}
                 </div>
