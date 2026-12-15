@@ -526,7 +526,7 @@ export function ReviewQueue({
                   {/* Mobile-only IG + status line */}
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 sm:hidden">
                     <TierPill review={review} paymentsKnown={paymentsKnown} />
-                    {review.status !== "new" && (
+                    {review.status === "sent" && (
                       <span
                         className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold"
                         style={{ background: pill.bg, color: pill.fg }}
@@ -556,7 +556,7 @@ export function ReviewQueue({
 
                 <div className="hidden sm:flex items-center gap-1.5">
                   <TierPill review={review} paymentsKnown={paymentsKnown} />
-                  {review.status !== "new" && (
+                  {review.status === "sent" && (
                     <span
                       className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap"
                       style={{ background: pill.bg, color: pill.fg }}
