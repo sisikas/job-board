@@ -225,6 +225,19 @@ async function main() {
   await sql`ALTER TABLE alert_sent_days ADD COLUMN IF NOT EXISTS note text NOT NULL DEFAULT ''`;
   console.log("✔ Table `alert_sent_days` is ready.");
 
+  // Keep in sync with ensureTable() in lib/comment-calendar.ts.
+  await sql`
+    CREATE TABLE IF NOT EXISTS comment_calendar_days (
+      day date PRIMARY KEY,
+      sent boolean NOT NULL DEFAULT true,
+      note text NOT NULL DEFAULT '',
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `;
+  await sql`ALTER TABLE comment_calendar_days ADD COLUMN IF NOT EXISTS sent boolean NOT NULL DEFAULT true`;
+  await sql`ALTER TABLE comment_calendar_days ADD COLUMN IF NOT EXISTS note text NOT NULL DEFAULT ''`;
+  console.log("✔ Table `comment_calendar_days` is ready.");
+
   // Keep in sync with ensureReviewTables() in lib/cv-reviews.ts.
   // Privacy note: cv_bytes and review_images.image_bytes are private (admin-only)
   // and purged 30 days after status becomes 'sent'.

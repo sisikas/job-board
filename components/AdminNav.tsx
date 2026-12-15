@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/onboarding", id: "emails", label: "Email lists" },
   { href: "/admin/alerts", id: "alerts", label: "Send Alerts" },
   { href: "/admin/instagram", id: "instagram", label: "Insta schedule" },
+  { href: "/admin/comments-calendar", id: "comments", label: "Comments Calendar" },
   { href: "/admin/requests", id: "requests", label: "Ad Requests" },
   { href: "/admin/reviews", id: "reviews", label: "CV reviews" },
   { href: "/admin", id: "postings", label: "Job postings" },
@@ -23,6 +24,7 @@ function activeId(path: string) {
   if (path.startsWith("/admin/onboarding")) return "emails";
   if (path.startsWith("/admin/alerts")) return "alerts";
   if (path.startsWith("/admin/instagram")) return "instagram";
+  if (path.startsWith("/admin/comments-calendar")) return "comments";
   if (path.startsWith("/admin/requests")) return "requests";
   if (path.startsWith("/admin/reviews")) return "reviews";
   return "postings";
@@ -103,6 +105,17 @@ function ItemIcon({ id }: { id: (typeof ITEMS)[number]["id"] | "logout" }) {
         <rect x="4" y="4" width="16" height="16" rx="4" />
         <circle cx="12" cy="12" r="3.25" />
         <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" />
+      </Glyph>
+    );
+  }
+  if (id === "comments") {
+    return (
+      <Glyph>
+        <rect x="4" y="5" width="16" height="15" rx="2" />
+        <path d="M4 10h16" />
+        <path d="M8 3.5V7" />
+        <path d="M16 3.5V7" />
+        <path d="M9 15l2 2 4-4" />
       </Glyph>
     );
   }
