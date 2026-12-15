@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { renderPendingEmail } from "@/lib/cv-pending-email";
-import { formatShortDate } from "@/lib/cv-review-shared";
+import { renderPendingEmail, SIGN_OFF_IMAGE_PATH } from "@/lib/cv-pending-email";
+import { formatShortDate, SITE_HOME_URL } from "@/lib/cv-review-shared";
 
 const COLORS = {
   page: "#F6E9BE",
@@ -34,6 +34,11 @@ export function PendingPaymentEmail({
   const email = useMemo(
     () => renderPendingEmail({ name, email: chefEmail, reviewId }),
     [name, chefEmail, reviewId]
+  );
+  // The copied email points at the live site for the sign-off picture. The preview here uses this site's own copy.
+  const previewHtml = useMemo(
+    () => email.html.replace(`${SITE_HOME_URL}${SIGN_OFF_IMAGE_PATH}`, SIGN_OFF_IMAGE_PATH),
+    [email.html]
   );
   const [notice, setNotice] = useState("");
   const [sentAt, setSentAt] = useState<string | null>(nudgeSentAt);
@@ -84,13 +89,6 @@ export function PendingPaymentEmail({
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl p-5" style={{ background: COLORS.panel }}>
-      {/* Brings the note's handwriting font into the preview. Inboxes may show a plain font instead. */}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Kalam:wght@400&display=swap"
-        precedence="default"
-      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-bold" style={{ color: COLORS.ink }}>
@@ -162,7 +160,7 @@ export function PendingPaymentEmail({
       <div
         className="overflow-hidden rounded-xl bg-white p-3"
         style={{ boxShadow: `inset 0 0 0 1.5px ${COLORS.line}` }}
-        dangerouslySetInnerHTML={{ __html: email.html }}
+        dangerouslySetInnerHTML={{ __html: previewHtml }}
       />
     </div>
   );

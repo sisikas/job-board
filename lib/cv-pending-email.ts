@@ -1,6 +1,8 @@
-import { STRIPE_CV_REVIEW_URL } from "@/lib/cv-review-shared";
+import { SITE_HOME_URL, STRIPE_CV_REVIEW_URL } from "@/lib/cv-review-shared";
 
 export const PENDING_DISCOUNT_CODE = "TASTY20";
+/** "Kate x" drawn in Kalam, 2x size (111x55), on the card's cream background. Lives in /public. */
+export const SIGN_OFF_IMAGE_PATH = "/kate-x.png";
 
 function escapeHtml(value: string): string {
   return value
@@ -32,20 +34,20 @@ export function renderPendingEmail(chef: { name: string; email: string; reviewId
   html: string;
   paymentUrl: string;
 } {
-  const first = firstName(chef.name);
   const subject = "Your CV is waiting for u";
   const paymentUrl = pendingPaymentUrl(chef);
 
+  const first = firstName(chef.name);
   const greeting = first ? `Heyy ${first},` : "Heyy,";
-  const noteLines = [
+  const messageLines = [
     greeting,
     "I saw that ur application for a CV review is half finished. It\u2019s still saved, so you can submit it in a minute.",
-    "You\u2019ve got the skills, so let\u2019s help your CV show it.",
-    "Kate x",
+    "You\u2019ve got the skills, so let\u2019s help your CV show it!",
   ];
-  const noteHtml = noteLines
-    .map((line) => escapeHtml(line).replace("\u{1F60F}", "&#128527;"))
-    .join("<br>");
+  const noteLines = [...messageLines, "Kate x"];
+  const noteHtml = messageLines.map((line) => escapeHtml(line)).join("<br>");
+  // The sign-off is a picture drawn in the handwriting font, because Gmail drops custom fonts.
+  const signOffUrl = `${SITE_HOME_URL}${SIGN_OFF_IMAGE_PATH}`;
 
   const validLine = "Valid until Friday";
   const encourage = "You\u2019ve got this, just 1 more step and your CV check is on its way.";
@@ -55,7 +57,8 @@ export function renderPendingEmail(chef: { name: string; email: string; reviewId
     <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;background:#f7e9bd;padding:14px;border-radius:16px">
       <div style="background:#fdfaf6;color:#211c14;border-radius:12px;padding:24px 22px 22px;line-height:1.5">
         <p style="margin:0 0 10px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#517228;font-weight:700">The Good Sort</p>
-        <p style="margin:0 0 20px;color:#211c14;font-family:'Kalam','Bradley Hand','Segoe Print',cursive;font-size:19px;line-height:1.55">${noteHtml}</p>
+        <p style="margin:0 0 4px;color:#211c14;font-family:system-ui,sans-serif;font-size:15px;line-height:1.6">${noteHtml}</p>
+        <p style="margin:0 0 20px;line-height:0"><img src="${escapeHtml(signOffUrl)}" alt="Kate x" width="56" height="28" style="display:block;border:0;width:56px;height:28px"></p>
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:0 0 14px;border:1px dashed #b7791f;border-radius:12px;background:#f8ebd2">
           <tr>
