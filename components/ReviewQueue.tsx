@@ -87,6 +87,34 @@ function TierPill({
   );
 }
 
+/**
+ * Opens the chef's Instagram in a new tab. The whole row is a link to the review,
+ * and a link cannot sit inside a link, so this is a span that behaves like one.
+ */
+function InstagramLink({ handle }: { handle: string }) {
+  const url = `https://instagram.com/${handle}`;
+  function open(e: { preventDefault: () => void; stopPropagation: () => void }) {
+    e.preventDefault();
+    e.stopPropagation();
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+  return (
+    <span
+      role="link"
+      tabIndex={0}
+      title={`Open @${handle} on Instagram`}
+      onClick={open}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") open(e);
+      }}
+      className="text-xs font-bold underline-offset-2 hover:underline cursor-pointer"
+      style={{ color: COLORS.blue }}
+    >
+      @{handle}
+    </span>
+  );
+}
+
 function FilterIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -506,20 +534,19 @@ export function ReviewQueue({
                         {pill.label}
                       </span>
                     )}
-                    <span
-                      className="text-xs font-bold"
-                      style={{ color: hasIg ? COLORS.blue : COLORS.faint }}
-                    >
-                      {hasIg ? `@${review.instagramHandle}` : "No Instagram"}
-                    </span>
+                    {hasIg ? (
+                      <InstagramLink handle={review.instagramHandle} />
+                    ) : (
+                      <span className="text-xs font-bold" style={{ color: COLORS.faint }}>
+                        No Instagram
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div className="hidden sm:block min-w-0 truncate">
                   {hasIg ? (
-                    <span className="text-xs font-bold" style={{ color: COLORS.blue }}>
-                      @{review.instagramHandle}
-                    </span>
+                    <InstagramLink handle={review.instagramHandle} />
                   ) : (
                     <span className="text-xs font-bold" style={{ color: COLORS.faint }}>
                       No Instagram
