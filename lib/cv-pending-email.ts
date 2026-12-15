@@ -39,8 +39,8 @@ export function renderPendingEmail(chef: { name: string; email: string; reviewId
   const greeting = first ? `Heyy ${first},` : "Heyy,";
   const noteLines = [
     greeting,
-    "I saw that ur application for a CV review is half finished. It\u2019s still saved, so you can finish it in a minute.",
-    "Let\u2019s get you a CV that opens doors \u{1F60F}!!",
+    "I saw that ur application for a CV review is half finished. It\u2019s still saved, so you can submit it in a minute.",
+    "You\u2019ve got the skills, so let\u2019s help your CV show it.",
     "Kate x",
   ];
   const noteHtml = noteLines
