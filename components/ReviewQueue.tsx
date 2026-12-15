@@ -32,6 +32,14 @@ type StatusFilter = "all" | ReviewStatus;
 type PaymentFilter = "all" | PaymentTag;
 type DateSort = "newest" | "oldest";
 
+/** Sent reviews, and PAID PENDING people you already emailed. They fade and sit at the bottom of the list. */
+function isFadedReview(review: ReviewSummary, paymentsKnown: boolean): boolean {
+  return (
+    review.status === "sent" ||
+    (Boolean(review.nudgeSentAt) && paymentTag(review.tier, review.paidAt, paymentsKnown) === "PAID PENDING")
+  );
+}
+
 function formatWaiting(review: ReviewSummary, nowMs: number): { label: string; overdue: boolean } {
   if (review.status === "sent") {
     const raw = review.sentAt || review.updatedAt || review.createdAt;
@@ -373,6 +381,10 @@ export function ReviewQueue({
       return true;
     });
     return matched.sort((a, b) => {
+      // Faded (sent / emailed) rows go to the bottom; the date sort applies inside each group.
+      const aFaded = isFadedReview(a, paymentsKnown);
+      const bFaded = isFadedReview(b, paymentsKnown);
+      if (aFaded !== bFaded) return aFaded ? 1 : -1;
       const aMs = Date.parse(a.createdAt);
       const bMs = Date.parse(b.createdAt);
       const aTime = Number.isNaN(aMs) ? 0 : aMs;
@@ -492,11 +504,7 @@ export function ReviewQueue({
             const pill = statusPillStyle(review.status);
             const wait = formatWaiting(review, nowMs);
             const hasIg = !review.noInstagram && Boolean(review.instagramHandle);
-            // Sent reviews, and PAID PENDING people you already emailed, fade into the background.
-            const isSent =
-              review.status === "sent" ||
-              (Boolean(review.nudgeSentAt) &&
-                paymentTag(review.tier, review.paidAt, paymentsKnown) === "PAID PENDING");
+            const isSent = isFadedReview(review, paymentsKnown);
 
             const confirming = confirmId === review.id;
             const removing = removingId === review.id;

@@ -42,7 +42,7 @@ export function renderPendingEmail(chef: { name: string; email: string; reviewId
   const messageLines = [
     greeting,
     "I saw that ur application for a CV review is half finished. It\u2019s still saved, so you can submit it in a minute.",
-    "You\u2019ve got the skills, so let\u2019s help your CV show it!",
+    "You\u2019ve got great skills, let\u2019s help your CV show it!",
   ];
   const noteLines = [...messageLines, "Kate x"];
   const noteHtml = messageLines.map((line) => escapeHtml(line)).join("<br>");
