@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { openAuth } from "@/components/AuthModal";
-import { CV_REVIEW_OFFER_PRICE, CV_REVIEW_PRICE } from "@/lib/cv-review-shared";
 import type { CvPromoKind } from "@/lib/cv-reviews";
 
 const HIDE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -94,30 +93,24 @@ function GreenPill({ children, onClick, href }: { children: string; onClick?: ()
   );
 }
 
+const RIBBON_STAR_DELAYS = ["", " cv-ribbon-star-2", " cv-ribbon-star-3", " cv-ribbon-star-4"];
+
 export function CvCheckRibbon() {
-  const percentOff = Math.round(((CV_REVIEW_PRICE - CV_REVIEW_OFFER_PRICE) / CV_REVIEW_PRICE) * 100);
   return (
     <Link
       href="/cv-review"
-      className="my-[30px] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 border-y-[3px] border-solid border-[#e8efdb] bg-[#253513] px-3 py-[14px] text-center text-[18px] leading-[1.55] font-bold text-[#faf3e4] no-underline hover:bg-[#517228] active:bg-[#517228]"
+      aria-label="CV check for chefs"
+      className="my-[30px] flex justify-center overflow-hidden border-y-[3px] border-solid border-[#e8efdb] bg-[#253513] py-[14px] text-[18px] leading-[1.55] font-bold whitespace-nowrap text-[#faf3e4] no-underline hover:bg-[#517228] active:bg-[#517228]"
     >
-      <span className="cv-ribbon-star text-[#E9C27A]">★</span>
-      <span className="inline-block -rotate-3 rounded-full bg-[#4082A1] px-3 py-0.5 text-sm font-extrabold tracking-[0.04em] text-white">
-        {percentOff}% OFF
+      <span className="flex shrink-0 items-center gap-5" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, index) => (
+          <span key={index} className="contents">
+            <span className={`cv-ribbon-star text-[#E9C27A]${RIBBON_STAR_DELAYS[index % 4]}`}>★</span>
+            <span>CV check for chefs →</span>
+          </span>
+        ))}
+        <span className="cv-ribbon-star cv-ribbon-star-2 text-[#E9C27A]">★</span>
       </span>
-      <span>CV check for chefs</span>
-      <span className="relative font-semibold text-[#A9A58F]">
-        <span className="sr-only">was </span>&pound;{CV_REVIEW_PRICE}
-        <span
-          aria-hidden="true"
-          className="absolute top-[52%] -right-[3px] -left-[3px] h-[3px] -rotate-12 rounded-sm bg-[#7DB7D4]"
-        />
-      </span>
-      <span className="text-2xl leading-none font-extrabold text-[#E9C27A]">
-        <span className="sr-only">now </span>&pound;{CV_REVIEW_OFFER_PRICE}
-      </span>
-      <span>→</span>
-      <span className="cv-ribbon-star cv-ribbon-star-3 text-[#E9C27A]">★</span>
     </Link>
   );
 }

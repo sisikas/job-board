@@ -171,8 +171,8 @@ export default async function CvReviewLandingPage() {
                   ))}
                 </div>
                 <p className="text-left text-[13px] leading-snug" style={{ color: COLORS.body }}>
-                  <strong style={{ color: COLORS.ink }}>{CV_REVIEWS_THIS_MONTH} chefs</strong> trusted me with
-                  their CV this month. Still no dinner invitations, but I&rsquo;m waiting&hellip; 😜
+                  <strong style={{ color: COLORS.ink }}>{CV_REVIEWS_THIS_MONTH} chefs</strong> trusted me this
+                  month. Still no dinner invitations, but I&rsquo;m waiting&hellip; 😜
                 </p>
               </div>
               <div className="grid justify-items-center gap-3.5 px-6 pt-[22px] pb-6 text-center">
