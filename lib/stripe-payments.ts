@@ -1,8 +1,9 @@
 import crypto from "crypto";
+import { CV_REVIEW_OFFER_PRICE, CV_REVIEW_PRICE } from "@/lib/cv-review-shared";
 import { markReviewPaid, markReviewPaidByEmail } from "@/lib/cv-reviews";
 
 const SESSION_URL = "https://api.stripe.com/v1/checkout/sessions";
-const CV_REVIEW_PENCE = 2500;
+const CV_REVIEW_PENCE = [CV_REVIEW_PRICE * 100, CV_REVIEW_OFFER_PRICE * 100];
 
 let lastSyncMs = 0;
 let lastSyncOk = false;
@@ -40,11 +41,11 @@ function sessionEmail(session: PaidSession): string {
 }
 
 function isCvReviewCharge(session: PaidSession): boolean {
-  return session.amount_total === CV_REVIEW_PENCE && (session.currency || "gbp").toLowerCase() === "gbp";
+  return CV_REVIEW_PENCE.includes(session.amount_total ?? -1) && (session.currency || "gbp").toLowerCase() === "gbp";
 }
 
 /**
- * Asks Stripe which £25 checkouts were paid, and marks those CV reviews.
+ * Asks Stripe which £25 or £10 checkouts were paid, and marks those CV reviews.
  * A review id on the payment wins. Otherwise the payer email is matched to
  * the review they had just submitted.
  */

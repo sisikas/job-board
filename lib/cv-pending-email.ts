@@ -1,4 +1,4 @@
-import { SITE_HOME_URL, STRIPE_CV_REVIEW_URL } from "@/lib/cv-review-shared";
+import { cvReviewPaymentUrl, SITE_HOME_URL } from "@/lib/cv-review-shared";
 
 export const PENDING_DISCOUNT_CODE = "TASTY20";
 /** "Kate x" drawn in Kalam, 2x size (111x55), on the card's cream background. Lives in /public. */
@@ -18,14 +18,14 @@ function firstName(fullName: string): string {
 
 /** The Stripe link for this person: email pre-filled, and the review id so the payment finds its review. */
 export function pendingPaymentUrl(chef: { email: string; reviewId: string }): string {
-  const url = new URL(STRIPE_CV_REVIEW_URL);
+  const url = new URL(cvReviewPaymentUrl() || `${SITE_HOME_URL}/cv-review/start`);
   if (chef.email.trim()) url.searchParams.set("prefilled_email", chef.email.trim());
   if (chef.reviewId) url.searchParams.set("client_reference_id", chef.reviewId);
   return url.toString();
 }
 
 /**
- * The nudge email for people who chose the £25 review but have not paid yet.
+ * The nudge email for people who chose the paid review but have not paid yet.
  * Same look as the job alert emails. Pure strings, so it works in the browser and on the server.
  */
 export function renderPendingEmail(chef: { name: string; email: string; reviewId: string }): {

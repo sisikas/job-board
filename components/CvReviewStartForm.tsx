@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Confetti } from "@/components/PostJobThanks";
-import { trackCvReviewClick, trackCvReviewSubmit, trackCvReviewView } from "@/lib/google-analytics";
+import { trackCvReviewSubmit, trackCvReviewView } from "@/lib/google-analytics";
 import {
   cleanInstagramHandle,
   CV_MAX_BYTES,
   RETENTION_DAYS_AFTER_SENT,
+  CV_REVIEW_OFFER_PRICE,
+  CV_REVIEW_PRICE,
+  cvReviewPaymentUrl,
   ROLE_CHIPS,
-  STRIPE_CV_REVIEW_URL,
-  type ReviewTier,
 } from "@/lib/cv-review-shared";
 
 const COLORS = {
@@ -36,15 +37,15 @@ function formatFileSize(bytes: number): string {
 }
 
 export function CvReviewStartForm({
-  initialTier = "full",
   initialEmail = "",
   initialPaid = false,
   signedIn = false,
+  offerDaysLeft = 0,
 }: {
-  initialTier?: ReviewTier;
   initialEmail?: string;
   initialPaid?: boolean;
   signedIn?: boolean;
+  offerDaysLeft?: number;
 }) {
   const [name, setName] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -56,8 +57,6 @@ export function CvReviewStartForm({
   const [email, setEmail] = useState(initialEmail);
   const [question, setQuestion] = useState("");
   const [honeypot, setHoneypot] = useState("");
-  const [tier, setTier] = useState<ReviewTier>(initialTier);
-
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedFirstName, setSubmittedFirstName] = useState<string | null>(
@@ -127,7 +126,7 @@ export function CvReviewStartForm({
       form.set("location", location.trim());
       form.set("instagramHandle", noInstagram ? "" : cleanedHandle);
       form.set("noInstagram", noInstagram ? "1" : "0");
-      form.set("tier", tier);
+      form.set("tier", "full");
       form.set("question", question.trim());
       form.set("website_url", honeypot);
       form.set("cv", cvFile);
@@ -148,8 +147,9 @@ export function CvReviewStartForm({
 
       trackCvReviewSubmit(signedIn);
 
-      if (tier === "full" && STRIPE_CV_REVIEW_URL) {
-        const url = new URL(STRIPE_CV_REVIEW_URL);
+      const paymentUrl = cvReviewPaymentUrl(offerDaysLeft);
+      if (paymentUrl) {
+        const url = new URL(paymentUrl);
         url.searchParams.set("prefilled_email", email.trim());
         if (body.id) url.searchParams.set("client_reference_id", body.id);
         window.location.assign(url.toString());
@@ -265,38 +265,20 @@ export function CvReviewStartForm({
           CV review
         </h1>
         <div
-          className="inline-flex rounded-full p-1"
-          style={{ background: COLORS.page }}
-          role="group"
-          aria-label="Review tier"
+          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold"
+          style={{ background: COLORS.page, color: COLORS.ink }}
         >
-          {(
-            [
-              { value: "quick", label: "Quick look · Free" },
-              { value: "full", label: "Full review · £25" },
-            ] as const
-          ).map((option) => {
-            const active = tier === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setTier(option.value);
-                  trackCvReviewClick(option.value, signedIn);
-                }}
-                className="rounded-full px-3 py-1 text-xs font-bold transition-colors cursor-pointer"
-                style={
-                  active
-                    ? { background: COLORS.green, color: "#fff" }
-                    : { background: "transparent", color: COLORS.muted }
-                }
-              >
-                {option.label}
-              </button>
-            );
-          })}
+          Full review
+          {offerDaysLeft > 0 ? (
+            <>
+              <s className="font-semibold" style={{ color: COLORS.muted }}>
+                &pound;{CV_REVIEW_PRICE}
+              </s>
+              <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_OFFER_PRICE}</span>
+            </>
+          ) : (
+            <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_PRICE}</span>
+          )}
         </div>
       </div>
 

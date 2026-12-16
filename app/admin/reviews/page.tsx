@@ -36,7 +36,7 @@ export default async function AdminReviewsPage() {
               Private CVs and post screenshots are also deleted {RETENTION_DAYS_AFTER_SENT} days
               after a review is marked Sent.
               {paymentsKnown
-                ? " PAID means Stripe has the £25. PAID PENDING means they chose the paid review and have not paid."
+                ? " PAID means Stripe has the payment. PAID PENDING means they chose the paid review and have not paid."
                 : ` ${stripeSyncNote(sync.reason)}`}
             </p>
           </div>

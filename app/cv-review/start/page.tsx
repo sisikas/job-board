@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { InstagramLink } from "@/components/InstagramLink";
 import { CvReviewStartForm } from "@/components/CvReviewStartForm";
-import type { ReviewTier } from "@/lib/cv-review-shared";
+import { cvReviewOfferDaysLeft } from "@/lib/cv-review-shared";
 import { getCurrentUser } from "@/lib/users";
 
 export const metadata: Metadata = {
@@ -15,10 +15,9 @@ export const metadata: Metadata = {
 export default async function CvReviewStartPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tier?: string; email?: string; paid?: string }>;
+  searchParams: Promise<{ email?: string; paid?: string }>;
 }) {
-  const { tier, email, paid } = await searchParams;
-  const initialTier: ReviewTier = tier === "quick" ? "quick" : "full";
+  const { email, paid } = await searchParams;
   const user = await getCurrentUser();
   const fromQuery = typeof email === "string" ? email.trim() : "";
   const initialEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromQuery) ? fromQuery : user?.email ?? "";
@@ -30,10 +29,10 @@ export default async function CvReviewStartPage({
       <main className="flex-1">
         <div className="mx-auto max-w-2xl px-4 pt-2 pb-16 sm:px-6">
           <CvReviewStartForm
-            initialTier={initialTier}
             initialEmail={initialEmail}
             initialPaid={paid === "1"}
             signedIn={Boolean(user)}
+            offerDaysLeft={cvReviewOfferDaysLeft()}
           />
         </div>
       </main>
