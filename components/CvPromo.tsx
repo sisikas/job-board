@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { openAuth } from "@/components/AuthModal";
+import { CV_REVIEW_OFFER_PRICE, CV_REVIEW_PRICE } from "@/lib/cv-review-shared";
 import type { CvPromoKind } from "@/lib/cv-reviews";
 
 const HIDE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -94,14 +95,29 @@ function GreenPill({ children, onClick, href }: { children: string; onClick?: ()
 }
 
 export function CvCheckRibbon() {
+  const percentOff = Math.round(((CV_REVIEW_PRICE - CV_REVIEW_OFFER_PRICE) / CV_REVIEW_PRICE) * 100);
   return (
     <Link
       href="/cv-review"
-      className="my-[30px] block border-y-[3px] border-solid border-[#e8efdb] bg-[#253513] py-[14px] text-center text-[18px] leading-[1.55] font-bold text-[#faf3e4] no-underline hover:bg-[#517228] active:bg-[#517228]"
+      className="my-[30px] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 border-y-[3px] border-solid border-[#e8efdb] bg-[#253513] px-3 py-[14px] text-center text-[18px] leading-[1.55] font-bold text-[#faf3e4] no-underline hover:bg-[#517228] active:bg-[#517228]"
     >
-      <span className="cv-ribbon-star">★</span> NEW <span className="cv-ribbon-star cv-ribbon-star-2">★</span>
-      {"\u00a0"}Free CV check for chefs →{"\u00a0"}
-      <span className="cv-ribbon-star cv-ribbon-star-3">★</span> NEW <span className="cv-ribbon-star cv-ribbon-star-4">★</span>
+      <span className="cv-ribbon-star text-[#E9C27A]">★</span>
+      <span className="inline-block -rotate-3 rounded-full bg-[#4082A1] px-3 py-0.5 text-sm font-extrabold tracking-[0.04em] text-white">
+        {percentOff}% OFF
+      </span>
+      <span>CV check for chefs</span>
+      <span className="relative font-semibold text-[#A9A58F]">
+        <span className="sr-only">was </span>&pound;{CV_REVIEW_PRICE}
+        <span
+          aria-hidden="true"
+          className="absolute top-[52%] -right-[3px] -left-[3px] h-[3px] -rotate-12 rounded-sm bg-[#7DB7D4]"
+        />
+      </span>
+      <span className="text-2xl leading-none font-extrabold text-[#E9C27A]">
+        <span className="sr-only">now </span>&pound;{CV_REVIEW_OFFER_PRICE}
+      </span>
+      <span>→</span>
+      <span className="cv-ribbon-star cv-ribbon-star-3 text-[#E9C27A]">★</span>
     </Link>
   );
 }
@@ -127,7 +143,7 @@ export function CvLoggedOutStrip() {
           Is your CV doing you justice?
         </h3>
         <p className="mt-0.5 text-sm" style={{ color: BODY }}>
-          Sign up free and I&rsquo;ll take a quick look at your CV and Instagram.
+          Sign up and I&rsquo;ll go through your CV and Instagram line by line.
         </p>
       </div>
       <GreenPill onClick={() => openAuth("/cv-review/start", "signup")}>Sign up free</GreenPill>

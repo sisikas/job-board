@@ -133,8 +133,17 @@ export function parseNoteBlocks(raw: string): NoteBlock[] {
 
 export const SITE_HOME_URL = "https://thegoodsort.vercel.app";
 
-/** Stripe payment link for the £25 full CV review. */
+/** Stripe payment link for the full CV review. Its price is set in Stripe and must match CV_REVIEW_OFFER_PRICE. */
 export const STRIPE_CV_REVIEW_URL = "https://buy.stripe.com/3cI7sE4hHfSh6Ha9983wQ01";
+
+/** Shown on the pricing card as social proof. Update it by hand each month. */
+export const CV_REVIEWS_THIS_MONTH = 125;
+
+/** The crossed-out "was" price. */
+export const CV_REVIEW_PRICE = 25;
+/** What chefs actually pay. */
+export const CV_REVIEW_OFFER_PRICE = 10;
+export const CV_REVIEW_OFFER_NOTE = "Offer expires in 10 days";
 
 export const DEFAULT_CLOSING = {
   heading: "Find your next kitchen",

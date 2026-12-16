@@ -25,7 +25,7 @@ export function pendingPaymentUrl(chef: { email: string; reviewId: string }): st
 }
 
 /**
- * The nudge email for people who chose the £25 review but have not paid yet.
+ * The nudge email for people who chose the paid review but have not paid yet.
  * Same look as the job alert emails. Pure strings, so it works in the browser and on the server.
  */
 export function renderPendingEmail(chef: { name: string; email: string; reviewId: string }): {

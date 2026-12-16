@@ -3,6 +3,12 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { InstagramLink } from "@/components/InstagramLink";
 import { CvReviewChoiceLink } from "@/components/CvReviewChoiceLink";
+import {
+  CV_REVIEW_OFFER_PRICE,
+  CV_REVIEW_PRICE,
+  CV_REVIEWS_THIS_MONTH,
+  CV_REVIEW_OFFER_NOTE,
+} from "@/lib/cv-review-shared";
 import { hasSessionCookie } from "@/lib/users";
 
 export const metadata: Metadata = {
@@ -25,10 +31,15 @@ const COLORS = {
   blueSoft: "#E3EEF3",
   amber: "#B7791F",
   amberSoft: "#F8EBD2",
+  dark: "#253513",
+  gold: "#E9C27A",
+  red: "#B8432F",
 } as const;
 
 export default async function CvReviewLandingPage() {
   const signedIn = await hasSessionCookie();
+  const price = CV_REVIEW_OFFER_PRICE;
+  const percentOff = Math.round(((CV_REVIEW_PRICE - CV_REVIEW_OFFER_PRICE) / CV_REVIEW_PRICE) * 100);
   return (
     <div
       className="flex-1 flex flex-col"
@@ -109,94 +120,112 @@ export default async function CvReviewLandingPage() {
             ))}
           </section>
 
-          {/* Two tiers */}
-          <section id="review-options" className="grid scroll-mt-6 grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {/* Quick look */}
+          {/* Full review */}
+          <section id="review-options" className="grid scroll-mt-6 justify-items-center">
             <div
-              className="rounded-2xl p-6 grid gap-3 content-start"
+              className="w-full max-w-[440px] overflow-hidden rounded-[22px]"
               style={{
                 background: COLORS.panel,
-                border: `1px solid ${COLORS.line}`,
+                boxShadow: `0 0 0 3px ${COLORS.dark}, 0 14px 30px rgba(37, 53, 19, 0.18)`,
               }}
             >
-              <span
-                className="inline-flex w-max items-center rounded-full px-2.5 py-1 text-xs font-bold"
-                style={{ background: COLORS.blueSoft, color: COLORS.blue }}
-              >
-                Quick look
-              </span>
-              <div
-                className="text-3xl font-extrabold tracking-tight"
-                style={{ color: COLORS.ink }}
-              >
-                Free
-              </div>
-              <ul
-                className="list-disc pl-4 space-y-1 text-sm marker:text-[#63912F]"
-                style={{ color: COLORS.body }}
-              >
-                <li>Top 3 fixes for your CV</li>
-                <li>One line on your Instagram</li>
-                <li>Back within a week</li>
-              </ul>
-              <div className="pt-1">
-                <CvReviewChoiceLink
-                  tier="quick"
-                  signedIn={signedIn}
-                  className="inline-flex items-center rounded-full px-5 py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
-                  style={{
-                    background: COLORS.panel,
-                    color: COLORS.green,
-                    boxShadow: `inset 0 0 0 1.5px ${COLORS.line}`,
-                  }}
+              <div className="px-3 pt-3.5 pb-3 text-center" style={{ background: COLORS.dark }}>
+                <div
+                  className="text-[44px] leading-none font-extrabold tracking-[-0.03em]"
+                  style={{ color: COLORS.gold }}
                 >
-                  Choose quick look
-                </CvReviewChoiceLink>
+                  {percentOff}% OFF
+                </div>
+                <div className="mt-1 text-[13px] font-bold tracking-[0.08em]" style={{ color: "#FAF3E4" }}>
+                  <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
+                    ★
+                  </span>
+                  LIMITED TIME ONLY
+                  <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
+                    ★
+                  </span>
+                </div>
               </div>
-            </div>
-
-            {/* Full review */}
-            <div
-              className="rounded-2xl p-6 grid gap-3 content-start"
-              style={{
-                background: COLORS.panel,
-                boxShadow: `inset 0 0 0 2px ${COLORS.green2}`,
-              }}
-            >
-              <span
-                className="inline-flex w-max items-center rounded-full px-2.5 py-1 text-xs font-bold"
-                style={{ background: COLORS.greenSoft, color: COLORS.green }}
-              >
-                Full review
-              </span>
               <div
-                className="flex items-baseline gap-1.5 text-3xl font-extrabold tracking-tight"
-                style={{ color: COLORS.ink }}
+                className="flex items-center justify-center gap-3 px-5 py-3.5"
+                style={{ background: COLORS.greenSoft, borderBottom: "1.5px solid #CFDDB8" }}
               >
-                <span>&pound;25</span>
-                <small className="text-[13px] font-semibold" style={{ color: COLORS.muted }}>
-                  one-off
-                </small>
+                <div className="flex shrink-0" aria-hidden="true">
+                  {[
+                    { initials: "MO", color: COLORS.green },
+                    { initials: "JK", color: COLORS.blue },
+                    { initials: "AS", color: "#E83E8C" },
+                    { initials: "TL", color: "#9C5A2B" },
+                  ].map((face, index) => (
+                    <span
+                      key={face.initials}
+                      className="grid h-8 w-8 place-items-center rounded-full text-[10px] font-extrabold tracking-[0.02em] text-white"
+                      style={{
+                        background: face.color,
+                        border: `2px solid ${COLORS.greenSoft}`,
+                        marginLeft: index === 0 ? 0 : -6,
+                      }}
+                    >
+                      {face.initials}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-left text-[13px] leading-snug" style={{ color: COLORS.body }}>
+                  <strong style={{ color: COLORS.ink }}>{CV_REVIEWS_THIS_MONTH} chefs</strong> trusted me with
+                  their CV this month. Still no dinner invitations, but I&rsquo;m waiting&hellip; 😜
+                </p>
               </div>
-              <ul
-                className="list-disc pl-4 space-y-1 text-sm marker:text-[#63912F]"
-                style={{ color: COLORS.body }}
-              >
-                <li>Line-by-line CV notes</li>
-                <li>Instagram grid + bio review</li>
-                <li>3 posts to pin, posts to archive</li>
-                <li>Matched jobs from the board</li>
-                <li>One free re-check after edits</li>
-              </ul>
-              <div className="pt-1">
+              <div className="grid justify-items-center gap-3.5 px-6 pt-[22px] pb-6 text-center">
+                <span
+                  className="rounded-full px-3 py-1 text-[13px] font-bold"
+                  style={{ background: COLORS.greenSoft, color: COLORS.green }}
+                >
+                  Full CV &amp; Instagram review
+                </span>
+                <div className="flex items-center gap-4">
+                  <span className="relative text-[34px] font-bold" style={{ color: COLORS.muted }}>
+                    <span className="sr-only">Was </span>&pound;{CV_REVIEW_PRICE}
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1/2 -right-1.5 -left-1.5 h-1 -rotate-[14deg] rounded-sm"
+                      style={{ background: COLORS.red }}
+                    />
+                  </span>
+                  <span
+                    className="text-[76px] leading-[0.9] font-extrabold tracking-[-0.04em]"
+                    style={{ color: COLORS.green }}
+                  >
+                    <span className="sr-only">Now </span>&pound;{price}
+                  </span>
+                </div>
+                <ul className="mt-1 grid gap-1.5 text-left text-sm" style={{ color: COLORS.body }}>
+                  {[
+                    "Line-by-line CV notes",
+                    "Insight from thousands of chef CVs",
+                    "How to sell your skills & experience",
+                    "Fixes for length, layout & wording",
+                    "Instagram & bio review (if you have one)",
+                    "Jobs on the board that fit you",
+                  ].map((item) => (
+                    <li key={item}>
+                      <span className="mr-2 font-extrabold" style={{ color: COLORS.green2 }} aria-hidden="true">
+                        ✓
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <CvReviewChoiceLink
                   tier="full"
                   signedIn={signedIn}
-                  className="inline-flex items-center rounded-full px-5 py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+                  className="block w-full rounded-full px-6 py-3.5 text-[15px] font-extrabold text-white transition-opacity hover:opacity-90"
                   style={{ background: COLORS.green }}
                 >
-                  Choose full review
+                  Claim my &pound;{price} review &rarr;
                 </CvReviewChoiceLink>
+                <span className="text-xs font-semibold" style={{ color: COLORS.muted }}>
+                  {CV_REVIEW_OFFER_NOTE}
+                </span>
               </div>
             </div>
           </section>
