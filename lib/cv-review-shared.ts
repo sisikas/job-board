@@ -134,7 +134,7 @@ export function parseNoteBlocks(raw: string): NoteBlock[] {
 export const SITE_HOME_URL = "https://thegoodsort.vercel.app";
 
 /** Stripe payment link for the full CV review. Its price is set in Stripe and must match CV_REVIEW_OFFER_PRICE. */
-export const STRIPE_CV_REVIEW_URL = "https://buy.stripe.com/3cI7sE4hHfSh6Ha9983wQ01";
+export const STRIPE_CV_REVIEW_URL = "https://buy.stripe.com/00wdR2eWleOdc1u8543wQ02";
 
 /** Shown on the pricing card as social proof. Update it by hand each month. */
 export const CV_REVIEWS_THIS_MONTH = 125;
