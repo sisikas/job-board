@@ -228,7 +228,7 @@ export function CvReviewStartForm({
         </div>
 
         <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>
-          Your notes will be in your inbox within 4 days! While you wait, have a nose at the latest
+          Your notes will be in your inbox within 4-6 days! While you wait, have a nose at the latest
           jobs and pick the ones you&rsquo;ll be sending the new CV to.
         </p>
 
