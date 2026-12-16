@@ -133,35 +133,17 @@ export function parseNoteBlocks(raw: string): NoteBlock[] {
 
 export const SITE_HOME_URL = "https://thegoodsort.vercel.app";
 
-/** Stripe payment link for the £25 full CV review. */
+/** Stripe payment link for the full CV review. Its price is set in Stripe and must match CV_REVIEW_OFFER_PRICE. */
 export const STRIPE_CV_REVIEW_URL = "https://buy.stripe.com/3cI7sE4hHfSh6Ha9983wQ01";
 
 /** Shown on the pricing card as social proof. Update it by hand each month. */
 export const CV_REVIEWS_THIS_MONTH = 125;
 
+/** The crossed-out "was" price. */
 export const CV_REVIEW_PRICE = 25;
+/** What chefs actually pay. */
 export const CV_REVIEW_OFFER_PRICE = 10;
-/** Stripe payment link for the £10 offer price. Until it is set, offer checkouts skip payment. */
-export const STRIPE_CV_REVIEW_OFFER_URL = "";
-/** The £10 offer ends at the start of this day (UK time), then the price goes back to £25. */
-export const CV_REVIEW_OFFER_ENDS_AT = "2026-12-26T00:00:00Z";
-
-/** Whole days left on the £10 offer, rounded up. 0 once it has ended. */
-export function cvReviewOfferDaysLeft(now: number = Date.now()): number {
-  const ms = Date.parse(CV_REVIEW_OFFER_ENDS_AT) - now;
-  return ms > 0 ? Math.ceil(ms / (24 * 60 * 60 * 1000)) : 0;
-}
-
-/** The Stripe link to send people to right now: the £10 link during the offer, otherwise £25. */
-export function cvReviewPaymentUrl(offerDaysLeft: number = cvReviewOfferDaysLeft()): string {
-  return offerDaysLeft > 0 ? STRIPE_CV_REVIEW_OFFER_URL : STRIPE_CV_REVIEW_URL;
-}
-
-export function offerExpiresLabel(daysLeft: number): string {
-  if (daysLeft <= 1) return "Offer ends today";
-  if (daysLeft === 2) return "Offer expires tomorrow";
-  return `Offer expires in ${daysLeft} days`;
-}
+export const CV_REVIEW_OFFER_NOTE = "Offer expires in 10 days";
 
 export const DEFAULT_CLOSING = {
   heading: "Find your next kitchen",

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { InstagramLink } from "@/components/InstagramLink";
 import { CvReviewStartForm } from "@/components/CvReviewStartForm";
-import { cvReviewOfferDaysLeft } from "@/lib/cv-review-shared";
 import { getCurrentUser } from "@/lib/users";
 
 export const metadata: Metadata = {
@@ -32,7 +31,6 @@ export default async function CvReviewStartPage({
             initialEmail={initialEmail}
             initialPaid={paid === "1"}
             signedIn={Boolean(user)}
-            offerDaysLeft={cvReviewOfferDaysLeft()}
           />
         </div>
       </main>

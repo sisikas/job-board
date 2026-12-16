@@ -1,4 +1,4 @@
-import { cvReviewPaymentUrl, SITE_HOME_URL } from "@/lib/cv-review-shared";
+import { SITE_HOME_URL, STRIPE_CV_REVIEW_URL } from "@/lib/cv-review-shared";
 
 export const PENDING_DISCOUNT_CODE = "TASTY20";
 /** "Kate x" drawn in Kalam, 2x size (111x55), on the card's cream background. Lives in /public. */
@@ -18,7 +18,7 @@ function firstName(fullName: string): string {
 
 /** The Stripe link for this person: email pre-filled, and the review id so the payment finds its review. */
 export function pendingPaymentUrl(chef: { email: string; reviewId: string }): string {
-  const url = new URL(cvReviewPaymentUrl() || `${SITE_HOME_URL}/cv-review/start`);
+  const url = new URL(STRIPE_CV_REVIEW_URL);
   if (chef.email.trim()) url.searchParams.set("prefilled_email", chef.email.trim());
   if (chef.reviewId) url.searchParams.set("client_reference_id", chef.reviewId);
   return url.toString();

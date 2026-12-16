@@ -10,8 +10,8 @@ import {
   RETENTION_DAYS_AFTER_SENT,
   CV_REVIEW_OFFER_PRICE,
   CV_REVIEW_PRICE,
-  cvReviewPaymentUrl,
   ROLE_CHIPS,
+  STRIPE_CV_REVIEW_URL,
 } from "@/lib/cv-review-shared";
 
 const COLORS = {
@@ -40,12 +40,10 @@ export function CvReviewStartForm({
   initialEmail = "",
   initialPaid = false,
   signedIn = false,
-  offerDaysLeft = 0,
 }: {
   initialEmail?: string;
   initialPaid?: boolean;
   signedIn?: boolean;
-  offerDaysLeft?: number;
 }) {
   const [name, setName] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -147,9 +145,8 @@ export function CvReviewStartForm({
 
       trackCvReviewSubmit(signedIn);
 
-      const paymentUrl = cvReviewPaymentUrl(offerDaysLeft);
-      if (paymentUrl) {
-        const url = new URL(paymentUrl);
+      if (STRIPE_CV_REVIEW_URL) {
+        const url = new URL(STRIPE_CV_REVIEW_URL);
         url.searchParams.set("prefilled_email", email.trim());
         if (body.id) url.searchParams.set("client_reference_id", body.id);
         window.location.assign(url.toString());
@@ -269,16 +266,10 @@ export function CvReviewStartForm({
           style={{ background: COLORS.page, color: COLORS.ink }}
         >
           Full review
-          {offerDaysLeft > 0 ? (
-            <>
-              <s className="font-semibold" style={{ color: COLORS.muted }}>
-                &pound;{CV_REVIEW_PRICE}
-              </s>
-              <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_OFFER_PRICE}</span>
-            </>
-          ) : (
-            <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_PRICE}</span>
-          )}
+          <s className="font-semibold" style={{ color: COLORS.muted }}>
+            &pound;{CV_REVIEW_PRICE}
+          </s>
+          <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_OFFER_PRICE}</span>
         </div>
       </div>
 
