@@ -66,6 +66,9 @@ export type ReviewNotesDoc = {
   closingCtaUrl: string;
 };
 
+/** Share of the verdict ring drawn in green, clockwise from the top. Same on the notes sheet and the PDF. */
+export const VERDICT_RING_FILL = 0.75;
+
 /** The five rating rows, worded exactly as on the review desk. */
 export const RUBRIC_LABELS = {
   ratingCvLayout: "CV layout & length",

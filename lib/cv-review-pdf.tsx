@@ -1,13 +1,16 @@
 import path from "path";
 import React from "react";
 import {
+  Circle,
   Document,
   Font,
   Image,
   Link,
   Page,
+  Path,
   renderToBuffer,
   StyleSheet,
+  Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
@@ -17,6 +20,7 @@ import {
   parseNoteBlocks,
   parseNoteInline,
   RUBRIC_LABELS,
+  VERDICT_RING_FILL,
   type BioRatingValue,
   type RatingValue,
   type ReviewNotesDoc,
@@ -95,6 +99,21 @@ const BRAND = {
   redSoft: "#F5E1DA",
 } as const;
 
+const RING_SIZE = 66;
+/** Same ring-to-size ratio as the notes sheet's 84px ring with a 66px centre. */
+const RING_STROKE = 7;
+
+/** SVG path for the green part of the verdict ring: clockwise from the top, like the sheet's conic-gradient. */
+function verdictRingArc(fill: number): string {
+  const c = RING_SIZE / 2;
+  const r = (RING_SIZE - RING_STROKE) / 2;
+  const angle = Math.min(Math.max(fill, 0), 0.9999) * 2 * Math.PI;
+  const x = c + r * Math.sin(angle);
+  const y = c - r * Math.cos(angle);
+  const largeArc = fill > 0.5 ? 1 : 0;
+  return `M ${c} ${c - r} A ${r} ${r} 0 ${largeArc} 1 ${x.toFixed(3)} ${y.toFixed(3)}`;
+}
+
 const styles = StyleSheet.create({
   page: {
     backgroundColor: BRAND.page,
@@ -130,16 +149,17 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   ringOuter: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    borderWidth: 5,
-    borderColor: BRAND.green2,
-    backgroundColor: BRAND.card,
+    width: RING_SIZE,
+    height: RING_SIZE,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 16,
-    paddingHorizontal: 4,
+    paddingHorizontal: RING_STROKE + 1,
+  },
+  ringSvg: {
+    position: "absolute",
+    top: 0,
+    left: 0,
   },
   ringText: {
     fontSize: 9.5,
@@ -551,6 +571,24 @@ export async function renderChefReviewPdf({
         {/* Verdict */}
         <View style={styles.verdictRow}>
           <View style={styles.ringOuter}>
+            <Svg width={RING_SIZE} height={RING_SIZE} style={styles.ringSvg}>
+              <Circle
+                cx={RING_SIZE / 2}
+                cy={RING_SIZE / 2}
+                r={(RING_SIZE - RING_STROKE) / 2}
+                fill={BRAND.card}
+                stroke={BRAND.line}
+                strokeWidth={RING_STROKE}
+              />
+              {VERDICT_RING_FILL > 0 && (
+                <Path
+                  d={verdictRingArc(VERDICT_RING_FILL)}
+                  fill="none"
+                  stroke={BRAND.green2}
+                  strokeWidth={RING_STROKE}
+                />
+              )}
+            </Svg>
             <Text style={styles.ringText}>{doc.ringLabel}</Text>
           </View>
           <View style={styles.verdictCopy}>
