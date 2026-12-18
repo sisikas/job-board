@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NoteFormatEditor } from "@/components/NoteFormatEditor";
 import { PendingPaymentEmail } from "@/components/PendingPaymentEmail";
+import { escapeNoteHtml, noteValueToEditorHtml } from "@/lib/cv-note-html";
 import {
   ARCHIVE_RETENTION_DAYS,
   paymentTag,
@@ -129,7 +131,6 @@ export function ReviewDesk({
   const dirtyRef = useRef(false);
   const latestDraftRef = useRef<DraftFields>(draft);
   latestDraftRef.current = draft;
-
   const firstName = useMemo(() => {
     return initialReview.name.trim().split(/\s+/)[0] || "Chef";
   }, [initialReview.name]);
@@ -232,8 +233,8 @@ export function ReviewDesk({
   }
 
   function appendSnippet(text: string) {
-    const current = latestDraftRef.current.reviewerNote.replace(/\s*$/, "");
-    const nextNote = current ? `${current}\n\n${text}` : text;
+    const current = noteValueToEditorHtml(latestDraftRef.current.reviewerNote);
+    const nextNote = `${current}<p>${escapeNoteHtml(text)}</p>`;
     updateField("reviewerNote", nextNote);
   }
 
@@ -653,18 +654,13 @@ export function ReviewDesk({
               </button>
             ))}
           </div>
-          <textarea
+          <NoteFormatEditor
             id="reviewer-note"
-            rows={5}
             value={draft.reviewerNote}
-            onChange={(e) => updateField("reviewerNote", e.target.value)}
+            onChange={(next) => updateField("reviewerNote", next)}
             placeholder={`Write your main feedback for ${firstName}…`}
-            className="w-full rounded-xl p-3.5 text-[15px] leading-relaxed outline-none resize-y"
-            style={{
-              background: COLORS.panel,
-              border: `1.5px solid ${COLORS.line}`,
-              color: COLORS.ink,
-            }}
+            aria-label={`Your note to ${firstName}`}
+            minHeight={140}
           />
         </div>
 

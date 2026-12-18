@@ -11,8 +11,11 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
+import { existsSync } from "fs";
+import { looksLikeNoteHtml, parseNoteHtml, type NoteHtmlNode } from "@/lib/cv-note-html";
 import {
   parseNoteBlocks,
+  parseNoteInline,
   RUBRIC_LABELS,
   type BioRatingValue,
   type RatingValue,
@@ -25,6 +28,13 @@ function ensurePdfFonts() {
   if (fontsRegistered) return;
   fontsRegistered = true;
   const fontsDir = path.join(process.cwd(), "public", "fonts");
+  const arialItalic = "/System/Library/Fonts/Supplemental/Arial Italic.ttf";
+  const georgiaItalicFallback = "/System/Library/Fonts/Supplemental/Georgia Italic.ttf";
+  const sansItalic = existsSync(arialItalic)
+    ? arialItalic
+    : existsSync(georgiaItalicFallback)
+      ? georgiaItalicFallback
+      : path.join(fontsDir, "bricolage-400.woff");
   Font.register({
     family: "Bricolage Grotesque",
     fonts: [
@@ -32,9 +42,39 @@ function ensurePdfFonts() {
       { src: path.join(fontsDir, "bricolage-600.woff"), fontWeight: 600 },
       { src: path.join(fontsDir, "bricolage-700.woff"), fontWeight: 700 },
       { src: path.join(fontsDir, "bricolage-800.woff"), fontWeight: 800 },
+      { src: sansItalic, fontWeight: 400, fontStyle: "italic" },
+      { src: sansItalic, fontWeight: 700, fontStyle: "italic" },
     ],
   });
   Font.registerHyphenationCallback((word) => [word]);
+
+  const georgia = "/System/Library/Fonts/Supplemental/Georgia.ttf";
+  const georgiaBold = "/System/Library/Fonts/Supplemental/Georgia Bold.ttf";
+  const georgiaItalic = "/System/Library/Fonts/Supplemental/Georgia Italic.ttf";
+  if (existsSync(georgia)) {
+    Font.register({
+      family: "Georgia",
+      fonts: [
+        { src: georgia, fontWeight: 400 },
+        { src: existsSync(georgiaBold) ? georgiaBold : georgia, fontWeight: 700 },
+        { src: existsSync(georgiaItalic) ? georgiaItalic : georgia, fontWeight: 400, fontStyle: "italic" },
+      ],
+    });
+  }
+
+  const courier = "/System/Library/Fonts/Supplemental/Courier New.ttf";
+  const courierBold = "/System/Library/Fonts/Supplemental/Courier New Bold.ttf";
+  const courierItalic = "/System/Library/Fonts/Supplemental/Courier New Italic.ttf";
+  if (existsSync(courier)) {
+    Font.register({
+      family: "Courier New",
+      fonts: [
+        { src: courier, fontWeight: 400 },
+        { src: existsSync(courierBold) ? courierBold : courier, fontWeight: 700 },
+        { src: existsSync(courierItalic) ? courierItalic : courier, fontWeight: 400, fontStyle: "italic" },
+      ],
+    });
+  }
 }
 
 const BRAND = {
@@ -308,6 +348,211 @@ function ratingSegmentsFor(label: string) {
   return label === RUBRIC_LABELS.ratingBio ? BIO_RATING_SEGMENTS : RATING_SEGMENTS;
 }
 
+function PdfNoteInline({ text }: { text: string }) {
+  return (
+    <>
+      {parseNoteInline(text).map((part, index) => (
+        <Text key={index} style={part.bold ? { fontWeight: 700 } : undefined}>
+          {part.text}
+        </Text>
+      ))}
+    </>
+  );
+}
+
+type PdfTextStyle = {
+  fontFamily?: string;
+  fontSize?: number;
+  color?: string;
+  fontWeight?: number;
+  fontStyle?: "italic" | "normal";
+  textDecoration?: "underline" | "none";
+  textAlign?: "left" | "center" | "right" | "justify";
+};
+
+function pdfFontFamily(family?: string): string {
+  const value = (family || "").toLowerCase();
+  if (value.includes("georgia") || (value.includes("serif") && !value.includes("sans"))) return "Georgia";
+  if (value.includes("courier") || value.includes("mono")) return "Courier New";
+  return "Bricolage Grotesque";
+}
+
+function mergePdfStyle(base: PdfTextStyle, extra: Record<string, string>): PdfTextStyle {
+  const next = { ...base };
+  if (extra["font-family"]) next.fontFamily = pdfFontFamily(extra["font-family"]);
+  if (extra["font-size"]) next.fontSize = Number.parseFloat(extra["font-size"]) * 0.72;
+  if (extra.color) next.color = extra.color;
+  if (extra["font-weight"] === "bold" || extra["font-weight"] === "700") next.fontWeight = 700;
+  if (extra["font-style"] === "italic") next.fontStyle = "italic";
+  if (extra["text-decoration"] === "underline") next.textDecoration = "underline";
+  if (
+    extra["text-align"] === "left" ||
+    extra["text-align"] === "center" ||
+    extra["text-align"] === "right" ||
+    extra["text-align"] === "justify"
+  ) {
+    next.textAlign = extra["text-align"];
+  }
+  return next;
+}
+
+function PdfHtmlInline({
+  nodes,
+  style,
+}: {
+  nodes: NoteHtmlNode[];
+  style: PdfTextStyle;
+}) {
+  return (
+    <>
+      {nodes.map((node, index) => {
+        if (node.type === "text") {
+          return (
+            <Text key={index} style={style}>
+              {node.text}
+            </Text>
+          );
+        }
+        if (node.tag === "br") return <Text key={index}>{"\n"}</Text>;
+        const childStyle = mergePdfStyle(style, {
+          ...node.style,
+          ...(node.tag === "strong" || node.tag === "b" ? { "font-weight": "700" } : {}),
+          ...(node.tag === "em" || node.tag === "i" ? { "font-style": "italic" } : {}),
+          ...(node.tag === "u" ? { "text-decoration": "underline" } : {}),
+        });
+        return <PdfHtmlInline key={index} nodes={node.children} style={childStyle} />;
+      })}
+    </>
+  );
+}
+
+function pdfIndent(style: Record<string, string>): number {
+  const raw = style["margin-left"] || style["padding-left"] || "0";
+  return Math.max(0, Number.parseFloat(raw) * 0.72 || 0);
+}
+
+function PdfHtmlNodes({
+  nodes,
+  style,
+  indent = 0,
+}: {
+  nodes: NoteHtmlNode[];
+  style: PdfTextStyle;
+  indent?: number;
+}) {
+  return (
+    <>
+      {nodes.map((node, index) => {
+        if (node.type === "text") {
+          if (!node.text.trim()) return null;
+          return (
+            <Text key={index} style={[styles.noteText, style, { marginLeft: indent }]}>
+              {node.text}
+            </Text>
+          );
+        }
+        const nextStyle = mergePdfStyle(style, node.style);
+        const nextIndent = indent + pdfIndent(node.style);
+        if (node.tag === "ul" || node.tag === "ol") {
+          let item = 0;
+          return (
+            <View key={index} style={{ marginLeft: nextIndent }}>
+              {node.children.map((child, childIndex) => {
+                if (child.type !== "el" || child.tag !== "li") {
+                  return <PdfHtmlNodes key={childIndex} nodes={[child]} style={nextStyle} />;
+                }
+                item += 1;
+                return (
+                  <View key={childIndex} style={styles.bulletRow} wrap={false}>
+                    <Text style={styles.bulletDot}>{node.tag === "ol" ? `${item}.` : "•"}</Text>
+                    <Text style={[styles.bulletText, nextStyle]}>
+                      <PdfHtmlInline nodes={child.children} style={nextStyle} />
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          );
+        }
+        if (node.tag === "blockquote") {
+          return (
+            <View
+              key={index}
+              style={{
+                marginLeft: nextIndent + 8,
+                marginBottom: 4,
+                paddingLeft: 8,
+                borderLeftWidth: 1.5,
+                borderLeftColor: BRAND.faint,
+              }}
+            >
+              <PdfHtmlNodes nodes={node.children} style={nextStyle} />
+            </View>
+          );
+        }
+        if (node.tag === "br") {
+          return <Text key={index}> </Text>;
+        }
+        if (node.tag === "p" || node.tag === "div" || node.tag === "li") {
+          return (
+            <Text
+              key={index}
+              style={[styles.noteText, nextStyle, { marginLeft: nextIndent, textAlign: nextStyle.textAlign }]}
+            >
+              <PdfHtmlInline nodes={node.children} style={nextStyle} />
+            </Text>
+          );
+        }
+        return (
+          <Text key={index} style={[styles.noteText, nextStyle, { marginLeft: nextIndent }]}>
+            <PdfHtmlInline nodes={node.children} style={nextStyle} />
+          </Text>
+        );
+      })}
+    </>
+  );
+}
+
+function PdfNoteBlocks({ raw }: { raw: string }) {
+  if (looksLikeNoteHtml(raw)) {
+    const nodes = parseNoteHtml(raw);
+    if (nodes.length === 0) return null;
+    return (
+      <View>
+        <PdfHtmlNodes
+          nodes={nodes}
+          style={{ fontFamily: "Bricolage Grotesque", fontSize: 9.5, color: BRAND.body }}
+        />
+      </View>
+    );
+  }
+
+  const blocks = parseNoteBlocks(raw);
+  if (blocks.length === 0) return null;
+  return (
+    <View>
+      {blocks.map((block, index) =>
+        block.type === "bullet" ? (
+          <View key={index} style={styles.bulletRow} wrap={false}>
+            <Text style={styles.bulletDot}>&bull;</Text>
+            <Text style={styles.bulletText}>
+              <PdfNoteInline text={block.text} />
+            </Text>
+          </View>
+        ) : block.type === "heading" ? (
+          <Text key={index} style={styles.noteHeading}>
+            <PdfNoteInline text={block.text} />
+          </Text>
+        ) : (
+          <Text key={index} style={styles.noteText}>
+            <PdfNoteInline text={block.text} />
+          </Text>
+        )
+      )}
+    </View>
+  );
+}
+
 export type PinnedImageForPdf = {
   id: string;
   type: string;
@@ -327,7 +572,7 @@ export async function renderChefReviewPdf({
   const logoPath = path.join(process.cwd(), "public", "logo.png");
   const fingersPath = path.join(process.cwd(), "public", "emoji", "crossed-fingers.png");
 
-  const noteBlocks = parseNoteBlocks(doc.quote);
+  const hasQuote = Boolean(doc.quote.trim());
 
   const embeddablePins = pinnedImages
     .filter((img) => img.type === "image/jpeg" || img.type === "image/png")
@@ -383,24 +628,9 @@ export async function renderChefReviewPdf({
           ))}
         </View>
 
-        {noteBlocks.length > 0 && (
+        {hasQuote && (
           <View style={styles.note}>
-            {noteBlocks.map((block, index) =>
-              block.type === "bullet" ? (
-                <View key={index} style={styles.bulletRow} wrap={false}>
-                  <Text style={styles.bulletDot}>&bull;</Text>
-                  <Text style={styles.bulletText}>{block.text}</Text>
-                </View>
-              ) : block.type === "heading" ? (
-                <Text key={index} style={styles.noteHeading}>
-                  {block.text}
-                </Text>
-              ) : (
-                <Text key={index} style={styles.noteText}>
-                  {block.text}
-                </Text>
-              )
-            )}
+            <PdfNoteBlocks raw={doc.quote} />
           </View>
         )}
 
@@ -408,7 +638,7 @@ export async function renderChefReviewPdf({
           Boolean(doc.igBioNote.trim()) ||
           embeddablePins.length > 0) && (
         <View style={styles.ratings}>
-          {Boolean(doc.igLead.trim()) && <Text style={styles.igLead}>{doc.igLead}</Text>}
+          {Boolean(doc.igLead.trim()) && <PdfNoteBlocks raw={doc.igLead} />}
           {embeddablePins.length > 0 && (
             <View style={styles.pinRow}>
               {embeddablePins.map((pin) => (
@@ -417,7 +647,7 @@ export async function renderChefReviewPdf({
               ))}
             </View>
           )}
-          {Boolean(doc.igBioNote.trim()) && <Text style={styles.igBio}>{doc.igBioNote}</Text>}
+          {Boolean(doc.igBioNote.trim()) && <PdfNoteBlocks raw={doc.igBioNote} />}
         </View>
         )}
 

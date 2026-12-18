@@ -113,17 +113,45 @@ export function ratingRowsFromReview(review: RatedFields): NotesCvPoint[] {
   return rows;
 }
 
+export type NoteInline = {
+  text: string;
+  bold: boolean;
+};
+
 export type NoteBlock =
   | { type: "heading"; text: string }
   | { type: "bullet"; text: string }
   | { type: "text"; text: string };
 
 const BULLET_MARKER = /^([*\-\u2022\u2013]|\d+[.)])\s+/;
+const BOLD_MARKER = /\*\*(.+?)\*\*/g;
+
+/** Splits **bold** markers. Unmarked text, including leftover asterisks, stays plain. */
+export function parseNoteInline(raw: string): NoteInline[] {
+  const parts: NoteInline[] = [];
+  let lastIndex = 0;
+  for (const match of raw.matchAll(BOLD_MARKER)) {
+    const index = match.index ?? 0;
+    if (index > lastIndex) {
+      parts.push({ text: raw.slice(lastIndex, index), bold: false });
+    }
+    parts.push({ text: match[1], bold: true });
+    lastIndex = index + match[0].length;
+  }
+  if (lastIndex < raw.length) {
+    parts.push({ text: raw.slice(lastIndex), bold: false });
+  }
+  return parts.length > 0 ? parts : [{ text: raw, bold: false }];
+}
+
+function plainNoteText(raw: string): string {
+  return raw.replace(/\*\*(.+?)\*\*/g, "$1");
+}
 
 /**
  * Turns the free-text review into tidy blocks: lines starting with * - or a
  * number become bullets, a short line without a full stop becomes a heading,
- * anything else is a normal paragraph.
+ * anything else is a normal paragraph. **bold** markers are kept for rendering.
  */
 export function parseNoteBlocks(raw: string): NoteBlock[] {
   const cleaned = raw
@@ -136,13 +164,71 @@ export function parseNoteBlocks(raw: string): NoteBlock[] {
     if (!text) continue;
     if (BULLET_MARKER.test(text)) {
       blocks.push({ type: "bullet", text: text.replace(BULLET_MARKER, "") });
-    } else if (text.length <= 60 && !/[.!?:,;]$/.test(text)) {
+    } else if (plainNoteText(text).length <= 60 && !/[.!?:,;]$/.test(plainNoteText(text))) {
       blocks.push({ type: "heading", text });
     } else {
       blocks.push({ type: "text", text });
     }
   }
   return blocks;
+}
+
+/** Wrap the current selection in **bold**, or unwrap it if it is already bold. */
+export function wrapNoteBold(value: string, start: number, end: number): {
+  value: string;
+  start: number;
+  end: number;
+} {
+  const from = Math.max(0, Math.min(start, end, value.length));
+  const to = Math.max(0, Math.min(Math.max(start, end), value.length));
+  const selected = value.slice(from, to);
+
+  if (
+    from >= 2 &&
+    value.slice(from - 2, from) === "**" &&
+    value.slice(to, to + 2) === "**"
+  ) {
+    const next = `${value.slice(0, from - 2)}${selected}${value.slice(to + 2)}`;
+    return { value: next, start: from - 2, end: to - 2 };
+  }
+
+  if (selected.startsWith("**") && selected.endsWith("**") && selected.length >= 4) {
+    const inner = selected.slice(2, -2);
+    const next = `${value.slice(0, from)}${inner}${value.slice(to)}`;
+    return { value: next, start: from, end: from + inner.length };
+  }
+
+  if (!selected) {
+    const next = `${value.slice(0, from)}****${value.slice(to)}`;
+    return { value: next, start: from + 2, end: from + 2 };
+  }
+
+  const next = `${value.slice(0, from)}**${selected}**${value.slice(to)}`;
+  return { value: next, start: from + 2, end: from + 2 + selected.length };
+}
+
+/** Turn the selected lines into bullets, or insert a bullet line. */
+export function toggleNoteBullets(value: string, start: number, end: number): {
+  value: string;
+  start: number;
+  end: number;
+} {
+  const from = Math.max(0, Math.min(start, end, value.length));
+  const to = Math.max(0, Math.min(Math.max(start, end), value.length));
+  const lineStart = value.lastIndexOf("\n", Math.max(0, from - 1)) + 1;
+  const lineEndIndex = value.indexOf("\n", to);
+  const lineEnd = lineEndIndex === -1 ? value.length : lineEndIndex;
+  const block = value.slice(lineStart, lineEnd) || "";
+  const lines = block.split("\n");
+  const allBullets = lines.every((line) => !line.trim() || BULLET_MARKER.test(line.trim()));
+  const nextLines = lines.map((line) => {
+    if (!line.trim()) return line;
+    if (allBullets) return line.replace(BULLET_MARKER, "");
+    return BULLET_MARKER.test(line.trim()) ? line : `- ${line.replace(/^\s+/, "")}`;
+  });
+  const nextBlock = nextLines.join("\n") || "- ";
+  const next = `${value.slice(0, lineStart)}${nextBlock}${value.slice(lineEnd)}`;
+  return { value: next, start: lineStart, end: lineStart + nextBlock.length };
 }
 
 export const SITE_HOME_URL = "https://thegoodsort.vercel.app";

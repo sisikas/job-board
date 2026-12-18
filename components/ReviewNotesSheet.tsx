@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NoteFormatEditor, NoteHtmlView } from "@/components/NoteFormatEditor";
+import { looksLikeNoteHtml } from "@/lib/cv-note-html";
 import {
   buildDefaultNotesDoc,
   parseNoteBlocks,
+  parseNoteInline,
   pdfFilenameForChef,
   RETENTION_DAYS_AFTER_SENT,
   RUBRIC_LABELS,
+  type NoteBlock,
   type BioRatingValue,
   type NotesMatchedJob,
   type RatingValue,
@@ -50,6 +54,61 @@ const BIO_RATING_SEGMENTS: { id: BioRatingValue; label: string; bg: string }[] =
 
 function ratingSegmentsFor(label: string) {
   return label === RUBRIC_LABELS.ratingBio ? BIO_RATING_SEGMENTS : RATING_SEGMENTS;
+}
+
+function NoteInlineText({ text }: { text: string }) {
+  return (
+    <>
+      {parseNoteInline(text).map((part, index) =>
+        part.bold ? (
+          <strong key={index} className="font-bold">
+            {part.text}
+          </strong>
+        ) : (
+          <span key={index}>{part.text}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function NoteBlocksView({ blocks }: { blocks: NoteBlock[] }) {
+  if (blocks.length === 0) return null;
+  return (
+    <div className="mt-3 flex flex-col gap-1">
+      {blocks.map((block, index) =>
+        block.type === "bullet" ? (
+          <div key={index} className="flex gap-2 text-[13px] leading-relaxed">
+            <span aria-hidden="true" style={{ color: COLORS.green2 }}>
+              &bull;
+            </span>
+            <span style={{ color: COLORS.body }}>
+              <NoteInlineText text={block.text} />
+            </span>
+          </div>
+        ) : block.type === "heading" ? (
+          <h3 key={index} className="mt-1.5 text-sm font-bold" style={{ color: COLORS.ink }}>
+            <NoteInlineText text={block.text} />
+          </h3>
+        ) : (
+          <p key={index} className="text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
+            <NoteInlineText text={block.text} />
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
+function NoteBody({ raw, blocks }: { raw: string; blocks: NoteBlock[] }) {
+  if (looksLikeNoteHtml(raw)) {
+    return (
+      <div className="mt-3 text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
+        <NoteHtmlView raw={raw} />
+      </div>
+    );
+  }
+  return <NoteBlocksView blocks={blocks} />;
 }
 
 export function ReviewNotesSheet({
@@ -110,6 +169,8 @@ export function ReviewNotesSheet({
   }
 
   const noteBlocks = useMemo(() => parseNoteBlocks(doc.quote), [doc.quote]);
+  const igLeadBlocks = useMemo(() => parseNoteBlocks(doc.igLead), [doc.igLead]);
+  const igBioBlocks = useMemo(() => parseNoteBlocks(doc.igBioNote), [doc.igBioNote]);
 
   const pdfFilename = useMemo(
     () => pdfFilenameForChef(initialReview.name),
@@ -128,7 +189,7 @@ export function ReviewNotesSheet({
         const res = await fetch(`/api/admin/reviews/${initialReview.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ notesDoc: nextDoc }),
+          body: JSON.stringify({ notesDoc: nextDoc, reviewerNote: nextDoc.quote }),
           keepalive,
         });
         if (!res.ok) {
@@ -459,49 +520,53 @@ export function ReviewNotesSheet({
 
           {editing && (
             <p className="mt-1 text-xs" style={{ color: COLORS.muted }}>
-              Ratings and your written review come from the review desk. Change them there and
-              this page and the PDF update.
+              Ratings come from the review desk. Use the format bar above the note text.
+              The preview below and the PDF show the formatting.
             </p>
           )}
 
-          {noteBlocks.length > 0 && (
-            <div className="mt-3 flex flex-col gap-1">
-              {noteBlocks.map((block, index) =>
-                block.type === "bullet" ? (
-                  <div key={index} className="flex gap-2 text-[13px] leading-relaxed">
-                    <span aria-hidden="true" style={{ color: COLORS.green2 }}>
-                      &bull;
-                    </span>
-                    <span style={{ color: COLORS.body }}>{block.text}</span>
-                  </div>
-                ) : block.type === "heading" ? (
-                  <h3 key={index} className="mt-1.5 text-sm font-bold" style={{ color: COLORS.ink }}>
-                    {block.text}
-                  </h3>
-                ) : (
-                  <p key={index} className="text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
-                    {block.text}
+          {editing ? (
+            <div className="mt-3">
+              <NoteFormatEditor
+                value={doc.quote}
+                onChange={(next) => updateDoc((prev) => ({ ...prev, quote: next }))}
+                aria-label="Written review"
+                placeholder="Write the review…"
+                minHeight={140}
+              />
+              {doc.quote.trim() && (
+                <div className="mt-2 rounded-lg px-3 py-2" style={{ background: COLORS.card }}>
+                  <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: COLORS.muted }}>
+                    Preview
                   </p>
-                )
+                  <NoteBody raw={doc.quote} blocks={noteBlocks} />
+                </div>
               )}
             </div>
+          ) : (
+            <NoteBody raw={doc.quote} blocks={noteBlocks} />
           )}
 
           {editing ? (
-            <textarea
-              rows={2}
-              value={doc.igLead}
-              onChange={(e) => updateDoc((prev) => ({ ...prev, igLead: e.target.value }))}
-              placeholder="Note on their Instagram grid…"
-              className="mt-2 w-full resize-y bg-transparent text-[13px] outline-none"
-              style={{ color: COLORS.body, ...editBoxStyle }}
-            />
+            <div className="mt-2">
+              <NoteFormatEditor
+                value={doc.igLead}
+                onChange={(next) => updateDoc((prev) => ({ ...prev, igLead: next }))}
+                aria-label="Instagram grid note"
+                placeholder="Note on their Instagram grid…"
+                minHeight={80}
+              />
+              {doc.igLead.trim() && (
+                <div className="mt-2 rounded-lg px-3 py-2" style={{ background: COLORS.card }}>
+                  <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: COLORS.muted }}>
+                    Preview
+                  </p>
+                  <NoteBody raw={doc.igLead} blocks={igLeadBlocks} />
+                </div>
+              )}
+            </div>
           ) : (
-            doc.igLead.trim() && (
-              <p className="mt-2 text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
-                {doc.igLead}
-              </p>
-            )
+            doc.igLead.trim() && <NoteBody raw={doc.igLead} blocks={igLeadBlocks} />
           )}
 
           {pinnedImages.length > 0 && (
@@ -524,20 +589,25 @@ export function ReviewNotesSheet({
           )}
 
           {editing ? (
-            <textarea
-              rows={2}
-              value={doc.igBioNote}
-              onChange={(e) => updateDoc((prev) => ({ ...prev, igBioNote: e.target.value }))}
-              placeholder="Suggested Instagram bio…"
-              className="mt-2 w-full resize-y bg-transparent text-[13px] outline-none"
-              style={{ color: COLORS.body, ...editBoxStyle }}
-            />
+            <div className="mt-2">
+              <NoteFormatEditor
+                value={doc.igBioNote}
+                onChange={(next) => updateDoc((prev) => ({ ...prev, igBioNote: next }))}
+                aria-label="Suggested Instagram bio"
+                placeholder="Suggested Instagram bio…"
+                minHeight={80}
+              />
+              {doc.igBioNote.trim() && (
+                <div className="mt-2 rounded-lg px-3 py-2" style={{ background: COLORS.card }}>
+                  <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: COLORS.muted }}>
+                    Preview
+                  </p>
+                  <NoteBody raw={doc.igBioNote} blocks={igBioBlocks} />
+                </div>
+              )}
+            </div>
           ) : (
-            doc.igBioNote.trim() && (
-              <p className="mt-2 text-[13px] leading-relaxed" style={{ color: COLORS.body }}>
-                {doc.igBioNote}
-              </p>
-            )
+            doc.igBioNote.trim() && <NoteBody raw={doc.igBioNote} blocks={igBioBlocks} />
           )}
         </div>
 

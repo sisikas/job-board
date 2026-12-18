@@ -55,10 +55,10 @@ function sanitizeNotesDoc(raw: unknown): ReviewNotesDoc | null | undefined {
   return {
     ringLabel: typeof doc.ringLabel === "string" ? doc.ringLabel.slice(0, 60) : "Nearly\nthere",
     headline: doc.headline.slice(0, 200),
-    quote: typeof doc.quote === "string" ? doc.quote.slice(0, 6000) : "",
+    quote: typeof doc.quote === "string" ? doc.quote.slice(0, 20000) : "",
     cvPoints,
-    igLead: typeof doc.igLead === "string" ? doc.igLead.slice(0, 1000) : "",
-    igBioNote: typeof doc.igBioNote === "string" ? doc.igBioNote.slice(0, 1000) : "",
+    igLead: typeof doc.igLead === "string" ? doc.igLead.slice(0, 4000) : "",
+    igBioNote: typeof doc.igBioNote === "string" ? doc.igBioNote.slice(0, 4000) : "",
     matchedJobs,
     ...(() => {
       const closing = resolveClosing({
