@@ -7,6 +7,8 @@ import {
   parseNoteBlocks,
   pdfFilenameForChef,
   RETENTION_DAYS_AFTER_SENT,
+  RUBRIC_LABELS,
+  type BioRatingValue,
   type NotesMatchedJob,
   type RatingValue,
   type ReviewDetail,
@@ -40,6 +42,15 @@ const RATING_SEGMENTS: { id: RatingValue; label: string; bg: string }[] = [
   { id: "nearly", label: "Nearly", bg: COLORS.amber },
   { id: "needs_work", label: "Needs work", bg: COLORS.red },
 ];
+
+const BIO_RATING_SEGMENTS: { id: BioRatingValue; label: string; bg: string }[] = [
+  ...RATING_SEGMENTS,
+  { id: "not_applicable", label: "Not applicable", bg: COLORS.muted },
+];
+
+function ratingSegmentsFor(label: string) {
+  return label === RUBRIC_LABELS.ratingBio ? BIO_RATING_SEGMENTS : RATING_SEGMENTS;
+}
 
 export function ReviewNotesSheet({
   initialReview,
@@ -419,12 +430,12 @@ export function ReviewNotesSheet({
 
               <div className="flex items-center gap-1.5">
                 <div
-                  className="inline-flex w-max gap-0.5 rounded-full p-[3px]"
+                  className="inline-flex w-max max-w-full flex-wrap gap-0.5 rounded-full p-[3px]"
                   style={{ background: COLORS.outerBg }}
                   role="group"
                   aria-label={pt.text}
                 >
-                  {RATING_SEGMENTS.map((segment) => {
+                  {ratingSegmentsFor(pt.text).map((segment) => {
                     const active = pt.rating === segment.id;
                     return (
                       <span

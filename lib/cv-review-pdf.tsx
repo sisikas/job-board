@@ -11,7 +11,13 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
-import { parseNoteBlocks, type RatingValue, type ReviewNotesDoc } from "@/lib/cv-review-shared";
+import {
+  parseNoteBlocks,
+  RUBRIC_LABELS,
+  type BioRatingValue,
+  type RatingValue,
+  type ReviewNotesDoc,
+} from "@/lib/cv-review-shared";
 
 let fontsRegistered = false;
 
@@ -293,6 +299,15 @@ const RATING_SEGMENTS: { id: RatingValue; label: string; bg: string }[] = [
   { id: "needs_work", label: "Needs work", bg: BRAND.red },
 ];
 
+const BIO_RATING_SEGMENTS: { id: BioRatingValue; label: string; bg: string }[] = [
+  ...RATING_SEGMENTS,
+  { id: "not_applicable", label: "Not applicable", bg: BRAND.muted },
+];
+
+function ratingSegmentsFor(label: string) {
+  return label === RUBRIC_LABELS.ratingBio ? BIO_RATING_SEGMENTS : RATING_SEGMENTS;
+}
+
 export type PinnedImageForPdf = {
   id: string;
   type: string;
@@ -348,7 +363,7 @@ export async function renderChefReviewPdf({
             <View key={index} style={styles.ratingRow} wrap={false}>
               <Text style={styles.ratingLabel}>{pt.text}</Text>
               <View style={styles.track}>
-                {RATING_SEGMENTS.map((segment) => {
+                {ratingSegmentsFor(pt.text).map((segment) => {
                   const active = pt.rating === segment.id;
                   return (
                     <Text

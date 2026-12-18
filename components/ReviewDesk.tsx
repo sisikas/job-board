@@ -9,6 +9,7 @@ import {
   paymentTag,
   RETENTION_DAYS_AFTER_SENT,
   RUBRIC_LABELS,
+  type BioRatingValue,
   type RatingValue,
   type ReviewDetail,
   type ReviewStatus,
@@ -32,6 +33,17 @@ const COLORS = {
   red: "#A6452F",
   redSoft: "#F5E1DA",
 } as const;
+
+const STANDARD_RATING_OPTIONS: { id: RatingValue; label: string; activeBg: string }[] = [
+  { id: "ready", label: "Great", activeBg: COLORS.green2 },
+  { id: "nearly", label: "Nearly", activeBg: COLORS.amber },
+  { id: "needs_work", label: "Needs work", activeBg: COLORS.red },
+];
+
+const BIO_RATING_OPTIONS: { id: BioRatingValue; label: string; activeBg: string }[] = [
+  ...STANDARD_RATING_OPTIONS,
+  { id: "not_applicable", label: "Not applicable", activeBg: COLORS.muted },
+];
 
 const SNIPPETS: { label: string; text: string }[] = [
   {
@@ -77,7 +89,7 @@ type DraftFields = {
   ratingExperience: RatingValue | null;
   ratingProfile: RatingValue | null;
   ratingPhotography: RatingValue | null;
-  ratingBio: RatingValue | null;
+  ratingBio: BioRatingValue | null;
   instagramBio: string;
   reviewerNote: string;
 };
@@ -206,7 +218,14 @@ export function ReviewDesk({
     scheduleAutosave(next, immediate);
   }
 
-  function toggleRating(field: RubricField, value: RatingValue) {
+  function toggleRating(field: RubricField, value: BioRatingValue) {
+    if (field === "ratingBio") {
+      const current = latestDraftRef.current.ratingBio;
+      const nextVal = current === value ? null : value;
+      updateField("ratingBio", nextVal);
+      return;
+    }
+    if (value === "not_applicable") return;
     const current = latestDraftRef.current[field];
     const nextVal = current === value ? null : value;
     updateField(field, nextVal);
@@ -587,18 +606,12 @@ export function ReviewDesk({
                   {row.label}
                 </span>
                 <div
-                  className="inline-flex w-max rounded-full p-[3px] gap-0.5"
+                  className="inline-flex w-max max-w-full flex-wrap rounded-full p-[3px] gap-0.5"
                   style={{ background: COLORS.page }}
                   role="group"
                   aria-label={row.label}
                 >
-                  {(
-                    [
-                      { id: "ready", label: "Great", activeBg: COLORS.green2 },
-                      { id: "nearly", label: "Nearly", activeBg: COLORS.amber },
-                      { id: "needs_work", label: "Needs work", activeBg: COLORS.red },
-                    ] as const
-                  ).map((opt) => {
+                  {(row.key === "ratingBio" ? BIO_RATING_OPTIONS : STANDARD_RATING_OPTIONS).map((opt) => {
                     const pressed = val === opt.id;
                     return (
                       <button

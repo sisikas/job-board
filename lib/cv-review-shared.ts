@@ -25,6 +25,8 @@ export const ROLE_CHIPS = [
 export type ReviewStatus = "new" | "in_review" | "sent";
 export type ReviewTier = "quick" | "full";
 export type RatingValue = "ready" | "nearly" | "needs_work";
+/** Instagram bio can also be marked not applicable; other rows stay on the three score ratings. */
+export type BioRatingValue = RatingValue | "not_applicable";
 export type ImageTag = "" | "pin" | "archive";
 
 export type ReviewImageMeta = {
@@ -39,7 +41,7 @@ export type ReviewImageMeta = {
 
 export type NotesCvPoint = {
   text: string;
-  rating: RatingValue;
+  rating: BioRatingValue;
 };
 
 export type NotesMatchedJob = {
@@ -83,17 +85,29 @@ type RatedFields = Pick<
   | "noInstagram"
 >;
 
-/** Rows for the PDF, straight from what was rated on the review desk (unrated rows are left out). */
+/** True for Great / Nearly / Needs work. Unanswered and Not applicable are left out of the score. */
+export function isScoredRating(
+  rating: BioRatingValue | RatingValue | null | undefined
+): rating is RatingValue {
+  return rating === "ready" || rating === "nearly" || rating === "needs_work";
+}
+
+/**
+ * Rows for the notes page and PDF, straight from what was rated on the review desk.
+ * Unrated rows are left out. Food photography still appears when it was rated,
+ * even if the applicant said they have no Instagram. Instagram bio is left out
+ * when there is no Instagram.
+ */
 export function ratingRowsFromReview(review: RatedFields): NotesCvPoint[] {
   const rows: NotesCvPoint[] = [];
-  const add = (key: keyof typeof RUBRIC_LABELS, rating: RatingValue | null) => {
+  const add = (key: keyof typeof RUBRIC_LABELS, rating: BioRatingValue | null) => {
     if (rating) rows.push({ text: RUBRIC_LABELS[key], rating });
   };
   add("ratingCvLayout", review.ratingCvLayout);
   add("ratingExperience", review.ratingExperience);
   add("ratingProfile", review.ratingProfile);
+  add("ratingPhotography", review.ratingPhotography);
   if (!review.noInstagram) {
-    add("ratingPhotography", review.ratingPhotography);
     add("ratingBio", review.ratingBio);
   }
   return rows;
@@ -229,7 +243,7 @@ export type ReviewDetail = ReviewSummary & {
   ratingExperience: RatingValue | null;
   ratingProfile: RatingValue | null;
   ratingPhotography: RatingValue | null;
-  ratingBio: RatingValue | null;
+  ratingBio: BioRatingValue | null;
   instagramBio: string;
   reviewerNote: string;
   notesDoc: ReviewNotesDoc | null;
@@ -256,9 +270,9 @@ function deriveRingLabel(review: ReviewDetail): string {
     review.ratingCvLayout,
     review.ratingExperience,
     review.ratingProfile,
-    review.noInstagram ? null : review.ratingPhotography,
+    review.ratingPhotography,
     review.noInstagram ? null : review.ratingBio,
-  ].filter((val): val is RatingValue => val !== null);
+  ].filter(isScoredRating);
 
   if (ratings.length === 0) return "Nearly\nthere";
   const score =

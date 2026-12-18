@@ -4,12 +4,14 @@ import { getAllJobs, type Job } from "@/lib/jobs";
 import {
   cleanInstagramHandle,
   ratingRowsFromReview,
+  RUBRIC_LABELS,
   resolveClosing,
   MAX_REVIEW_SCREENSHOTS,
   ARCHIVE_RETENTION_DAYS,
   RETENTION_DAYS_AFTER_SENT,
   type ImageTag,
   type NotesMatchedJob,
+  type BioRatingValue,
   type RatingValue,
   type ReviewDetail,
   type ReviewImageMeta,
@@ -64,7 +66,7 @@ export type UpdateReviewPatch = {
   ratingExperience?: RatingValue | null;
   ratingProfile?: RatingValue | null;
   ratingPhotography?: RatingValue | null;
-  ratingBio?: RatingValue | null;
+  ratingBio?: BioRatingValue | null;
   instagramBio?: string;
   reviewerNote?: string;
   notesDoc?: ReviewNotesDoc | null;
@@ -319,6 +321,12 @@ export function parseRating(value: unknown): RatingValue | null {
   return null;
 }
 
+/** Instagram bio ratings, including Not applicable. Other rubric rows reject this value. */
+export function parseBioRating(value: unknown): BioRatingValue | null {
+  if (value === "not_applicable") return value;
+  return parseRating(value);
+}
+
 export function parseImageTag(value: unknown): ImageTag | null {
   if (value === "" || value === "pin" || value === "archive") return value;
   return null;
@@ -357,10 +365,16 @@ function parseStoredNotesDoc(raw: unknown): ReviewNotesDoc | null {
     quote: typeof doc.quote === "string" ? doc.quote : "",
     cvPoints: doc.cvPoints
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
-      .map((item) => ({
-        text: typeof item.text === "string" ? item.text : "",
-        rating: parseRating(item.rating) ?? "nearly",
-      })),
+      .map((item) => {
+        const text = typeof item.text === "string" ? item.text : "";
+        return {
+          text,
+          rating:
+            text === RUBRIC_LABELS.ratingBio
+              ? parseBioRating(item.rating) ?? "nearly"
+              : parseRating(item.rating) ?? "nearly",
+        };
+      }),
     igLead: typeof doc.igLead === "string" ? doc.igLead : "",
     igBioNote: typeof doc.igBioNote === "string" ? doc.igBioNote : "",
     matchedJobs: Array.isArray(doc.matchedJobs)
@@ -396,7 +410,7 @@ function syncDocWithDesk(
     ratingExperience: RatingValue | null;
     ratingProfile: RatingValue | null;
     ratingPhotography: RatingValue | null;
-    ratingBio: RatingValue | null;
+    ratingBio: BioRatingValue | null;
   }
 ): ReviewNotesDoc | null {
   if (!doc) return doc;
@@ -453,7 +467,7 @@ function rowToDetail(row: ReviewRow, images: ReviewImageMeta[]): ReviewDetail {
     ratingExperience: parseRating(row.rating_experience),
     ratingProfile: parseRating(row.rating_profile),
     ratingPhotography: parseRating(row.rating_photography),
-    ratingBio: parseRating(row.rating_bio),
+    ratingBio: parseBioRating(row.rating_bio),
     instagramBio: row.instagram_bio ?? "",
     reviewerNote: row.reviewer_note ?? "",
     notesDoc: syncDocWithDesk(parseStoredNotesDoc(row.notes_doc), {
@@ -463,7 +477,7 @@ function rowToDetail(row: ReviewRow, images: ReviewImageMeta[]): ReviewDetail {
       ratingExperience: parseRating(row.rating_experience),
       ratingProfile: parseRating(row.rating_profile),
       ratingPhotography: parseRating(row.rating_photography),
-      ratingBio: parseRating(row.rating_bio),
+      ratingBio: parseBioRating(row.rating_bio),
     }),
     images,
   };

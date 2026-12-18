@@ -2,13 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthed } from "@/lib/auth";
 import {
   archiveReview,
+  parseBioRating,
   parseRating,
   parseReviewStatus,
+  RUBRIC_LABELS,
   resolveClosing,
   setReviewNudgeSent,
   updateReview,
+  type BioRatingValue,
   type NotesCvPoint,
   type NotesMatchedJob,
+  type RatingValue,
   type ReviewNotesDoc,
   type UpdateReviewPatch,
 } from "@/lib/cv-reviews";
@@ -26,10 +30,14 @@ function sanitizeNotesDoc(raw: unknown): ReviewNotesDoc | null | undefined {
   const cvPoints: NotesCvPoint[] = doc.cvPoints
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
     .slice(0, 10)
-    .map((item) => ({
-      text: typeof item.text === "string" ? item.text.slice(0, 500) : "",
-      rating: parseRating(item.rating) ?? "nearly",
-    }));
+    .map((item) => {
+      const text = typeof item.text === "string" ? item.text.slice(0, 500) : "";
+      const rating =
+        text === RUBRIC_LABELS.ratingBio
+          ? parseBioRating(item.rating) ?? "nearly"
+          : parseRating(item.rating) ?? "nearly";
+      return { text, rating };
+    });
 
   const matchedJobs: NotesMatchedJob[] = Array.isArray(doc.matchedJobs)
     ? doc.matchedJobs
@@ -72,11 +80,21 @@ function sanitizeNotesDoc(raw: unknown): ReviewNotesDoc | null | undefined {
 function parseNullableRating(
   body: Record<string, unknown>,
   key: string
-): { valid: boolean; value?: "ready" | "nearly" | "needs_work" | null } {
+): { valid: boolean; value?: RatingValue | null };
+function parseNullableRating(
+  body: Record<string, unknown>,
+  key: string,
+  allowNotApplicable: true
+): { valid: boolean; value?: BioRatingValue | null };
+function parseNullableRating(
+  body: Record<string, unknown>,
+  key: string,
+  allowNotApplicable = false
+): { valid: boolean; value?: BioRatingValue | null } {
   if (!(key in body)) return { valid: true };
   const val = body[key];
   if (val === null || val === "") return { valid: true, value: null };
-  const parsed = parseRating(val);
+  const parsed = allowNotApplicable ? parseBioRating(val) : parseRating(val);
   if (!parsed) return { valid: false };
   return { valid: true, value: parsed };
 }
@@ -115,7 +133,7 @@ export async function PATCH(
   const rExp = parseNullableRating(body, "ratingExperience");
   const rProf = parseNullableRating(body, "ratingProfile");
   const rPhoto = parseNullableRating(body, "ratingPhotography");
-  const rBio = parseNullableRating(body, "ratingBio");
+  const rBio = parseNullableRating(body, "ratingBio", true);
   if (!rLayout.valid || !rExp.valid || !rProf.valid || !rPhoto.valid || !rBio.valid) {
     return NextResponse.json({ error: "Invalid rating value." }, { status: 400 });
   }
