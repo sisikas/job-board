@@ -4,7 +4,6 @@ import {
   buildDefaultNotesDoc,
   getPinnedReviewImagesWithBytes,
   getReview,
-  matchJobsForReview,
   pdfFilenameForChef,
 } from "@/lib/cv-reviews";
 import { renderChefReviewPdf } from "@/lib/cv-review-pdf";
@@ -25,10 +24,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  const matchedJobs = review.notesDoc
-    ? review.notesDoc.matchedJobs
-    : await matchJobsForReview(review.roleWanted, review.location, 3);
-  const doc = review.notesDoc ?? buildDefaultNotesDoc(review, matchedJobs);
+  const doc = review.notesDoc ?? buildDefaultNotesDoc(review, []);
   const pinnedImages = await getPinnedReviewImagesWithBytes(id, 3);
 
   const dateLabel = new Intl.DateTimeFormat("en-GB", {

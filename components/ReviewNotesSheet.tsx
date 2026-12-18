@@ -13,7 +13,6 @@ import {
   RUBRIC_LABELS,
   type NoteBlock,
   type BioRatingValue,
-  type NotesMatchedJob,
   type RatingValue,
   type ReviewDetail,
   type ReviewNotesDoc,
@@ -113,24 +112,19 @@ function NoteBody({ raw, blocks }: { raw: string; blocks: NoteBlock[] }) {
 
 export function ReviewNotesSheet({
   initialReview,
-  defaultMatchedJobs,
-  availableOpenJobs,
   dateLabel,
 }: {
   initialReview: ReviewDetail;
-  defaultMatchedJobs: NotesMatchedJob[];
-  availableOpenJobs: NotesMatchedJob[];
   dateLabel: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [status, setStatus] = useState<ReviewStatus>(initialReview.status);
   const [doc, setDoc] = useState<ReviewNotesDoc>(
-    () => initialReview.notesDoc ?? buildDefaultNotesDoc(initialReview, defaultMatchedJobs)
+    () => initialReview.notesDoc ?? buildDefaultNotesDoc(initialReview, [])
   );
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [downloading, setDownloading] = useState(false);
   const [downloadBanner, setDownloadBanner] = useState<string | null>(null);
-  const [selectedAddJobId, setSelectedAddJobId] = useState("");
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyRef = useRef(false);
@@ -342,7 +336,7 @@ export function ReviewNotesSheet({
             <button
               type="button"
               onClick={() =>
-                updateDoc(() => buildDefaultNotesDoc(initialReview, defaultMatchedJobs), true)
+                updateDoc(() => buildDefaultNotesDoc(initialReview, []), true)
               }
               className="rounded-full px-3.5 py-2 text-xs font-bold cursor-pointer"
               style={{
@@ -610,173 +604,6 @@ export function ReviewNotesSheet({
             doc.igBioNote.trim() && <NoteBody raw={doc.igBioNote} blocks={igBioBlocks} />
           )}
         </div>
-
-        {/* Matched jobs card */}
-        {(doc.matchedJobs.length > 0 || editing) && (
-          <div
-            className="rounded-2xl p-5 flex flex-col gap-3"
-            style={{ background: COLORS.card, border: `1px solid ${COLORS.line}` }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-lg font-bold" style={{ color: COLORS.ink }}>
-                Jobs that fit you right now
-              </h3>
-
-              {editing && availableOpenJobs.length > 0 && doc.matchedJobs.length < 5 && (
-                <div className="flex items-center gap-1.5">
-                  <select
-                    value={selectedAddJobId}
-                    onChange={(e) => setSelectedAddJobId(e.target.value)}
-                    className="max-w-[220px] rounded-full px-3 py-1 text-xs outline-none"
-                    style={{
-                      background: COLORS.sheetPage,
-                      border: `1px solid ${COLORS.line}`,
-                      color: COLORS.ink,
-                    }}
-                  >
-                    <option value="">Pick an open role…</option>
-                    {availableOpenJobs.map((j) => (
-                      <option key={j.id} value={j.id}>
-                        {j.role} — {j.venue}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={!selectedAddJobId}
-                    onClick={() => {
-                      const picked = availableOpenJobs.find((j) => j.id === selectedAddJobId);
-                      if (!picked) return;
-                      updateDoc((prev) => ({
-                        ...prev,
-                        matchedJobs: [...prev.matchedJobs, picked],
-                      }));
-                      setSelectedAddJobId("");
-                    }}
-                    className="rounded-full px-2.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-50"
-                    style={{ background: COLORS.green, color: "#fff" }}
-                  >
-                    + Add
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-3">
-              {doc.matchedJobs.map((job, idx) => (
-                <div key={`${job.id}-${idx}`} className="flex items-start justify-between gap-2">
-                  {editing ? (
-                    <div className="grid flex-1 gap-1.5">
-                      <input
-                        type="text"
-                        value={job.role}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          updateDoc((prev) => ({
-                            ...prev,
-                            matchedJobs: prev.matchedJobs.map((item, i) =>
-                              i === idx ? { ...item, role: val } : item
-                            ),
-                          }));
-                        }}
-                        placeholder="Role title"
-                        className="w-full bg-transparent text-sm font-bold outline-none"
-                        style={{ color: COLORS.ink, ...editBoxStyle }}
-                      />
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        <input
-                          type="text"
-                          value={job.venue}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            updateDoc((prev) => ({
-                              ...prev,
-                              matchedJobs: prev.matchedJobs.map((item, i) =>
-                                i === idx ? { ...item, venue: val } : item
-                              ),
-                            }));
-                          }}
-                          placeholder="Business"
-                          className="w-full bg-transparent text-xs font-semibold outline-none"
-                          style={{ color: COLORS.muted, ...editBoxStyle }}
-                        />
-                        <input
-                          type="text"
-                          value={job.location}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            updateDoc((prev) => ({
-                              ...prev,
-                              matchedJobs: prev.matchedJobs.map((item, i) =>
-                                i === idx ? { ...item, location: val } : item
-                              ),
-                            }));
-                          }}
-                          placeholder="Location"
-                          className="w-full bg-transparent text-xs font-semibold outline-none"
-                          style={{ color: COLORS.muted, ...editBoxStyle }}
-                        />
-                      </div>
-                      <input
-                        type="url"
-                        value={job.url}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          updateDoc((prev) => ({
-                            ...prev,
-                            matchedJobs: prev.matchedJobs.map((item, i) =>
-                              i === idx ? { ...item, url: val } : item
-                            ),
-                          }));
-                        }}
-                        placeholder="https://thegoodsort.vercel.app/jobs/..."
-                        className="w-full bg-transparent text-xs outline-none"
-                        style={{ color: COLORS.blue, ...editBoxStyle }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="min-w-0">
-                      <p className="font-bold text-[15px]" style={{ color: COLORS.ink }}>
-                        {job.role}
-                      </p>
-                      <p className="text-sm font-semibold" style={{ color: COLORS.muted }}>
-                        {[job.venue, job.location].filter(Boolean).join(" · ")}
-                      </p>
-                      {job.url && (
-                        <a
-                          href={job.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1.5 inline-flex w-max items-center rounded-full px-3.5 py-1.5 text-xs font-bold text-white"
-                          style={{ background: COLORS.blue }}
-                        >
-                          View job
-                        </a>
-                      )}
-                    </div>
-                  )}
-
-                  {editing && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateDoc((prev) => ({
-                          ...prev,
-                          matchedJobs: prev.matchedJobs.filter((_, i) => i !== idx),
-                        }))
-                      }
-                      aria-label="Remove matched job"
-                      className="text-sm font-bold px-1.5 cursor-pointer"
-                      style={{ color: COLORS.muted }}
-                    >
-                      &times;
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Closing green card */}
         <div

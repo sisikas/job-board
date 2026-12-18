@@ -89,7 +89,6 @@ const BRAND = {
   green2: "#63912F",
   greenSoft: "#E8EFDB",
   track: "#F6E9BE",
-  blue: "#4082A1",
   amber: "#B7791F",
   amberSoft: "#F8EBD2",
   red: "#A6452F",
@@ -243,49 +242,6 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 6,
     objectFit: "cover",
-  },
-  fullCard: {
-    backgroundColor: BRAND.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BRAND.line,
-    padding: 15,
-    marginBottom: 12,
-  },
-  cardTitle: {
-    fontSize: 13.5,
-    fontWeight: 700,
-    color: BRAND.ink,
-    marginBottom: 8,
-  },
-  jobItem: {
-    marginBottom: 9,
-  },
-  jobItemLast: {
-    marginBottom: 0,
-  },
-  jobRole: {
-    fontSize: 11,
-    fontWeight: 700,
-    color: BRAND.ink,
-  },
-  jobMeta: {
-    fontSize: 9.5,
-    fontWeight: 600,
-    color: BRAND.muted,
-    marginTop: 1,
-  },
-  jobButton: {
-    alignSelf: "flex-start",
-    marginTop: 5,
-    backgroundColor: BRAND.blue,
-    color: "#FFFFFF",
-    fontSize: 9,
-    fontWeight: 700,
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderRadius: 999,
-    textDecoration: "none",
   },
   closingCard: {
     backgroundColor: BRAND.green,
@@ -649,32 +605,6 @@ export async function renderChefReviewPdf({
           )}
           {Boolean(doc.igBioNote.trim()) && <PdfNoteBlocks raw={doc.igBioNote} />}
         </View>
-        )}
-
-        {/* Matched jobs */}
-        {doc.matchedJobs.length > 0 && (
-          <View style={styles.fullCard} wrap={false}>
-            <Text style={styles.cardTitle}>Jobs that fit you right now</Text>
-            {doc.matchedJobs.map((job, idx) => {
-              const isLast = idx === doc.matchedJobs.length - 1;
-              return (
-                <View
-                  key={`${job.id}-${idx}`}
-                  style={isLast ? [styles.jobItem, styles.jobItemLast] : styles.jobItem}
-                >
-                  <Text style={styles.jobRole}>{job.role}</Text>
-                  <Text style={styles.jobMeta}>
-                    {[job.venue, job.location].filter(Boolean).join(" · ")}
-                  </Text>
-                  {Boolean(job.url.trim()) && (
-                    <Link src={job.url} style={styles.jobButton}>
-                      View job
-                    </Link>
-                  )}
-                </View>
-              );
-            })}
-          </View>
         )}
 
         {/* Closing green card */}
