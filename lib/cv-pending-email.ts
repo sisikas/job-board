@@ -34,7 +34,7 @@ export function renderPendingEmail(chef: { name: string; email: string; reviewId
   html: string;
   paymentUrl: string;
 } {
-  const subject = "Your CV is waiting for u";
+  const subject = "Check out your CV!";
   const paymentUrl = pendingPaymentUrl(chef);
 
   const first = firstName(chef.name);
