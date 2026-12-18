@@ -184,3 +184,121 @@ body {
   color: #2f2a22;
 }
 .note-html u { text-decoration: underline; }
+
+.note-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 5px 8px;
+  overflow: visible;
+  background: #e7e1d2;
+  border: 1.5px solid #e4d7b4;
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+}
+.note-toolbar-select {
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #211c14;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 4px;
+  outline: none;
+}
+.note-toolbar-select:hover,
+.note-toolbar-select:focus {
+  background: #f6f1e4;
+}
+.note-toolbar-font { width: 92px; }
+.note-toolbar-size { width: 42px; }
+.note-toolbar-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: #cfc4a8;
+  flex: 0 0 auto;
+}
+.note-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #2f2a22;
+  padding: 0;
+  flex: 0 0 auto;
+}
+.note-toolbar-btn:hover {
+  background: #f6f1e4;
+}
+.note-toolbar-btn.is-active {
+  background: #e8efdb;
+  color: #517228;
+}
+.note-toolbar-split {
+  width: auto;
+  padding: 0 4px 0 6px;
+  gap: 1px;
+}
+.note-toolbar-caret {
+  font-size: 9px;
+  line-height: 1;
+  color: #8a7f68;
+}
+.note-toolbar-color-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: inherit;
+}
+.note-toolbar-swatch {
+  display: block;
+  width: 14px;
+  height: 3px;
+  margin-top: 1px;
+  border-radius: 999px;
+}
+.note-toolbar-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+.note-toolbar-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: #fdfaf6;
+  border: 1px solid #e4d7b4;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px -14px rgba(33, 28, 20, 0.45);
+}
+.note-toolbar-align-menu { gap: 2px; }
+.note-toolbar-color-choice {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #d8ccb0;
+  border-radius: 999px;
+  padding: 0;
+}
+.note-toolbar-custom-color input {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
