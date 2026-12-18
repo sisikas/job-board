@@ -66,8 +66,13 @@ export type ReviewNotesDoc = {
   closingCtaUrl: string;
 };
 
-/** Share of the verdict ring drawn in green, clockwise from the top. Same on the notes sheet and the PDF. */
-export const VERDICT_RING_FILL = 0.75;
+/**
+ * Share of the verdict ring drawn in green, clockwise from the top. Same on the notes sheet and the PDF.
+ * Only "Nearly there" is partly filled; any other badge text gets a full ring.
+ */
+export function verdictRingFill(ringLabel: string): number {
+  return /^nearly\s+there$/i.test(ringLabel.trim()) ? 0.75 : 1;
+}
 
 /** The five rating rows, worded exactly as on the review desk. */
 export const RUBRIC_LABELS = {

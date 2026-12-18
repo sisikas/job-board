@@ -20,7 +20,7 @@ import {
   parseNoteBlocks,
   parseNoteInline,
   RUBRIC_LABELS,
-  VERDICT_RING_FILL,
+  verdictRingFill,
   type BioRatingValue,
   type RatingValue,
   type ReviewNotesDoc,
@@ -107,7 +107,7 @@ const RING_STROKE = 7;
 function verdictRingArc(fill: number): string {
   const c = RING_SIZE / 2;
   const r = (RING_SIZE - RING_STROKE) / 2;
-  const angle = Math.min(Math.max(fill, 0), 0.9999) * 2 * Math.PI;
+  const angle = fill * 2 * Math.PI;
   const x = c + r * Math.sin(angle);
   const y = c - r * Math.cos(angle);
   const largeArc = fill > 0.5 ? 1 : 0;
@@ -549,6 +549,7 @@ export async function renderChefReviewPdf({
   const fingersPath = path.join(process.cwd(), "public", "emoji", "crossed-fingers.png");
 
   const hasQuote = Boolean(doc.quote.trim());
+  const ringFill = verdictRingFill(doc.ringLabel);
 
   const embeddablePins = pinnedImages
     .filter((img) => img.type === "image/jpeg" || img.type === "image/png")
@@ -577,12 +578,12 @@ export async function renderChefReviewPdf({
                 cy={RING_SIZE / 2}
                 r={(RING_SIZE - RING_STROKE) / 2}
                 fill={BRAND.card}
-                stroke={BRAND.line}
+                stroke={ringFill >= 1 ? BRAND.green2 : BRAND.line}
                 strokeWidth={RING_STROKE}
               />
-              {VERDICT_RING_FILL > 0 && (
+              {ringFill > 0 && ringFill < 1 && (
                 <Path
-                  d={verdictRingArc(VERDICT_RING_FILL)}
+                  d={verdictRingArc(ringFill)}
                   fill="none"
                   stroke={BRAND.green2}
                   strokeWidth={RING_STROKE}

@@ -11,7 +11,7 @@ import {
   pdfFilenameForChef,
   RETENTION_DAYS_AFTER_SENT,
   RUBRIC_LABELS,
-  VERDICT_RING_FILL,
+  verdictRingFill,
   type NoteBlock,
   type BioRatingValue,
   type RatingValue,
@@ -428,7 +428,7 @@ export function ReviewNotesSheet({
           <div
             className="grid h-[84px] w-[84px] place-items-center rounded-full shrink-0"
             style={{
-              background: `conic-gradient(${COLORS.green2} 0 ${VERDICT_RING_FILL * 100}%, ${COLORS.line} 0)`,
+              background: `conic-gradient(${COLORS.green2} 0 ${verdictRingFill(doc.ringLabel) * 100}%, ${COLORS.line} 0)`,
             }}
           >
             <div
