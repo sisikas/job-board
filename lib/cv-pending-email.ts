@@ -129,12 +129,16 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
 
   const first = firstName(chef.name);
   const greeting = first ? `Heyy ${first},` : "Heyy,";
+  // Empty strings are blank lines; the last one separates the note from the sign-off.
   const messageLines = [
     greeting,
-    "your CV review is half finished and still saved, so it takes a minute to complete. I\u2019ve added 20% off for you, already applied when you click \u{1F370}",
+    "you\u2019re 1 min away from CV that doesn\u2019t get skipped.",
+    "",
+    "Here\u2019s also a 20% off treat :) \u{1F370}",
+    "",
   ];
   const signOff = "Kate x";
-  const buttonLabel = "Complete my review";
+  const buttonLabel = "Improve my CV";
   const appliedLine = `20% off applied with ${PENDING_DISCOUNT_CODE} \u00b7 until Thursday`;
 
   const tick = (bg: string, content: string) =>
