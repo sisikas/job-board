@@ -26,7 +26,7 @@ export default async function CvReviewStartPage({
       <SiteHeader />
 
       <main className="flex-1">
-        <div className="mx-auto max-w-2xl px-4 pt-2 pb-16 sm:px-6">
+        <div className="mx-auto max-w-5xl px-4 pt-2 pb-16 md:px-6">
           <CvReviewStartForm
             initialEmail={initialEmail}
             initialPaid={paid === "1"}

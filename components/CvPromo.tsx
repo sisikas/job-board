@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { openAuth } from "@/components/AuthModal";
 import type { CvPromoKind } from "@/lib/cv-reviews";
 
 const HIDE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -11,8 +10,6 @@ const NUDGE_KEY = "tgs-cv-nudge-hide-until";
 
 const GREEN = "#517228";
 const GREEN_2 = "#63912F";
-const SOFT = "#E8EFDB";
-const LINE = "#CFDDB8";
 const INK = "#211C14";
 const BODY = "#2F2A22";
 const MUTED = "#8A7F68";
@@ -93,28 +90,6 @@ function GreenPill({ children, onClick, href }: { children: string; onClick?: ()
   );
 }
 
-const RIBBON_STAR_DELAYS = ["", " cv-ribbon-star-2", " cv-ribbon-star-3", " cv-ribbon-star-4"];
-
-export function CvCheckRibbon() {
-  return (
-    <Link
-      href="/cv-review"
-      aria-label="CV check for chefs"
-      className="my-[30px] flex justify-center overflow-hidden border-y-[3px] border-solid border-[#e8efdb] bg-[#253513] py-[14px] text-[18px] leading-[1.55] font-bold whitespace-nowrap text-[#faf3e4] no-underline hover:bg-[#517228] active:bg-[#517228]"
-    >
-      <span className="flex shrink-0 items-center gap-5" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, index) => (
-          <span key={index} className="contents">
-            <span className={`cv-ribbon-star text-[#E9C27A]${RIBBON_STAR_DELAYS[index % 4]}`}>★</span>
-            <span>CV check for chefs →</span>
-          </span>
-        ))}
-        <span className="cv-ribbon-star cv-ribbon-star-2 text-[#E9C27A]">★</span>
-      </span>
-    </Link>
-  );
-}
-
 export function CvLoggedOutStrip() {
   const [hidden, setHidden] = useState(false);
 
@@ -127,25 +102,37 @@ export function CvLoggedOutStrip() {
   return (
     <div
       data-cv-strip=""
-      className="relative flex scroll-mt-6 flex-col items-start gap-4 rounded-2xl py-4 pr-12 pl-5 sm:flex-row sm:items-center"
-      style={{ background: SOFT, boxShadow: `inset 0 0 0 1.5px ${LINE}` }}
+      className="relative flex scroll-mt-6 flex-col items-start gap-4 rounded-2xl py-5 pr-12 pl-6 sm:flex-row sm:items-center"
+      style={{ background: "var(--brand-gold)", border: `1.5px solid ${INK}`, color: INK }}
     >
-      <CvStack />
       <div className="min-w-[220px] flex-1">
-        <h3 className="text-lg font-bold" style={{ color: GREEN }}>
-          Is your CV doing you justice?
+        <h3 className="text-xl leading-tight font-bold tracking-tight sm:text-2xl">
+          Applying this week? Send a CV that gets a reply.
         </h3>
-        <p className="mt-0.5 text-sm" style={{ color: BODY }}>
-          Sign up and I&rsquo;ll go through your CV and Instagram line by line.
+        <p className="mt-1 text-[15px] sm:text-base" style={{ color: BODY }}>
+          Line-by-line notes on your CV and Instagram, plus jobs on the board that fit you. Back in 4&ndash;6
+          days.
         </p>
       </div>
-      <GreenPill onClick={() => openAuth("/cv-review/start", "signup")}>Sign up free</GreenPill>
-      <HideButton
-        onHide={() => {
+      <Link
+        href="/cv-review"
+        className="w-full rounded-xl px-5 py-3.5 text-center text-base font-bold whitespace-nowrap transition-opacity hover:opacity-90 sm:w-auto"
+        style={{ background: INK, color: CREAM }}
+      >
+        See how it works &rarr;
+      </Link>
+      <button
+        type="button"
+        onClick={() => {
           hideForThirtyDays(STRIP_KEY);
           setHidden(true);
         }}
-      />
+        aria-label="Hide for 30 days"
+        className="absolute top-2 right-2.5 rounded-lg px-1.5 py-1 text-xl leading-none"
+        style={{ color: INK }}
+      >
+        &times;
+      </button>
     </div>
   );
 }

@@ -3,11 +3,11 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { InstagramLink } from "@/components/InstagramLink";
 import { CvReviewChoiceLink } from "@/components/CvReviewChoiceLink";
+import { CV_STEPS, CvProof, MarkedCv, NotesSample } from "@/components/CvReviewBits";
 import {
   CV_REVIEW_OFFER_PRICE,
   CV_REVIEW_PRICE,
-  CV_REVIEWS_THIS_MONTH,
-  CV_REVIEW_OFFER_NOTE,
+  RETENTION_DAYS_AFTER_SENT,
 } from "@/lib/cv-review-shared";
 import { hasSessionCookie } from "@/lib/users";
 
@@ -17,219 +17,201 @@ export const metadata: Metadata = {
     "Get your chef CV and Instagram looked at by someone who reads chef CVs all day, with matched jobs from The Good Sort.",
 };
 
-const COLORS = {
-  page: "#F6E9BE",
-  panel: "#FDFAF6",
-  ink: "#211C14",
-  body: "#2F2A22",
-  muted: "#8A7F68",
-  line: "#E4D7B4",
-  green: "#517228",
-  green2: "#63912F",
-  greenSoft: "#E8EFDB",
-  blue: "#4082A1",
-  blueSoft: "#E3EEF3",
-  amber: "#B7791F",
-  amberSoft: "#F8EBD2",
-  dark: "#253513",
-  gold: "#E9C27A",
-  red: "#B8432F",
-} as const;
+const INK = "var(--brand-ink)";
+const BODY = "var(--brand-body)";
+const GREEN = "var(--brand-logo-green)";
+const PAPER = "var(--brand-card)";
+
+const WHAT_YOU_GET = [
+  {
+    title: "Line-by-line CV notes",
+    body: "Every section marked ready, nearly there or needs work, with the fix.",
+  },
+  {
+    title: "How to sell your experience",
+    body: "What to lead with, drawn from thousands of chef CVs.",
+  },
+  {
+    title: "Length, layout and wording",
+    body: "Specific cuts and rewrites, not general advice.",
+  },
+  {
+    title: "Instagram and bio review",
+    body: "Which posts to pin, which to archive, and a bio that reads like a chef\u2019s.",
+  },
+  {
+    title: "Jobs that fit you",
+    body: "Roles on the board matched to where you want to go next.",
+  },
+  {
+    title: "A PDF you keep",
+    body: "Everything in one document, sent to your email.",
+  },
+];
+
+const QUESTIONS = [
+  {
+    q: "I don\u2019t have a food Instagram. Is it still worth it?",
+    a: "Yes. Tick the box on the form and the whole review goes on your CV.",
+  },
+  {
+    q: "How long does it take?",
+    a: "Your notes arrive by email within 4\u20136 days of payment.",
+  },
+  {
+    q: "Is it a template or software?",
+    a: "Neither. Kate reads your CV herself and writes the notes for you.",
+  },
+  {
+    q: "What happens to my CV afterwards?",
+    a: `It\u2019s deleted ${RETENTION_DAYS_AFTER_SENT} days after your notes are sent.`,
+  },
+];
+
+const sectionTitle = "text-[30px] leading-[1.05] font-extrabold tracking-tight md:text-[44px]";
 
 export default async function CvReviewLandingPage() {
   const signedIn = await hasSessionCookie();
   const price = CV_REVIEW_OFFER_PRICE;
-  const percentOff = Math.round(((CV_REVIEW_PRICE - CV_REVIEW_OFFER_PRICE) / CV_REVIEW_PRICE) * 100);
   return (
-    <div
-      className="flex-1 flex flex-col"
-      style={{ background: "var(--brand-cream)", color: COLORS.ink }}
-    >
+    <div className="flex-1 flex flex-col" style={{ background: "var(--brand-cream)", color: INK }}>
       <SiteHeader />
 
       <main className="flex-1">
-        <div className="mx-auto max-w-4xl px-4 pt-2 pb-16 sm:px-6 flex flex-col gap-5">
-          {/* Hero */}
-          <section
-            className="rounded-[28px] px-6 py-10 sm:px-10 sm:py-12 text-center grid gap-3.5 justify-items-center"
-            style={{
-              background: COLORS.panel,
-              border: `1px solid ${COLORS.line}`,
-            }}
-          >
-            <h1
-              className="text-2xl sm:text-4xl font-bold tracking-tight max-w-[24ch]"
-              style={{ color: COLORS.ink }}
-            >
-              Get your CV looked at by someone who reads chef CVs all day
-            </h1>
-            <p className="max-w-[54ch] text-base" style={{ color: COLORS.muted }}>
-              CV and Instagram, reviewed by a person. No Instagram? That&rsquo;s fine.
+        {/* Hero */}
+        <section className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pt-2 pb-12 md:px-6 md:pb-16 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            <p className="font-ticket text-xs tracking-[0.08em] uppercase sm:text-[13px]" style={{ color: GREEN }}>
+              CV and Instagram review for chefs
             </p>
-            <div className="pt-1">
-              <a
-                href="#review-options"
-                className="inline-flex items-center rounded-xl px-6 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
-                style={{ background: COLORS.blue }}
+            <h1 className="text-[40px] leading-none font-extrabold tracking-[-0.03em] md:text-6xl xl:text-[68px]">
+              Get your CV read by someone who reads chef CVs all day
+            </h1>
+            <p className="max-w-[48ch] text-lg leading-normal md:text-[19px]" style={{ color: BODY }}>
+              Kate goes through your CV line by line and sends back a PDF of clear fixes, so the next kitchen
+              you apply to actually replies. No Instagram? That&rsquo;s fine.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+              <CvReviewChoiceLink
+                tier="full"
+                signedIn={signedIn}
+                className="tgs-hard-shadow w-full rounded-xl px-7 py-[18px] text-center text-lg font-extrabold text-white transition-opacity hover:opacity-90 sm:w-auto"
+                style={{ background: GREEN }}
               >
-                Start my review
-              </a>
+                Get my CV checked for &pound;{price} &rarr;
+              </CvReviewChoiceLink>
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-lg line-through" style={{ color: "var(--brand-subtle)" }}>
+                  <span className="sr-only">Was </span>&pound;{CV_REVIEW_PRICE}
+                </span>
+                <span className="font-ticket rounded px-2 py-1 text-[13px]" style={{ background: "var(--brand-gold)" }}>
+                  Launch price
+                </span>
+              </div>
             </div>
-          </section>
+            <CvProof ring="var(--brand-cream)" strong={INK} body={BODY} className="text-[15px] sm:text-base" />
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold" style={{ color: BODY }}>
+              {["Notes in 4\u20136 days", "Read by a person, not software", "One payment, no subscription"].map((item) => (
+                <li key={item}>
+                  <span aria-hidden="true" style={{ color: GREEN }}>
+                    ✓{" "}
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex shrink-0 justify-center lg:w-[440px]">
+            <MarkedCv
+              large
+              className="w-full max-w-[440px] rotate-[1.5deg]"
+              style={{ border: `1.5px solid ${INK}`, boxShadow: "8px 8px 0 var(--brand-dark)" }}
+            />
+          </div>
+        </section>
 
-          {/* 3 Steps */}
-          <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-            {[
-              {
-                n: "1",
-                title: "Send it over",
-                body: "Upload your CV and add your Instagram handle if you have one.",
-              },
-              {
-                n: "2",
-                title: "I read it properly",
-                body: "Layout, experience, how your food comes across on the grid.",
-              },
-              {
-                n: "3",
-                title: "Your notes land in your inbox",
-                body: "A PDF with clear fixes, posts to pin, and jobs on the board that fit you.",
-              },
-            ].map((step) => (
-              <div
-                key={step.n}
-                className="rounded-2xl p-5 grid gap-1.5 content-start"
-                style={{
-                  background: COLORS.panel,
-                  border: `1px solid ${COLORS.line}`,
-                }}
+        {/* What you get */}
+        <section style={{ background: PAPER, borderTop: `1.5px solid ${INK}`, borderBottom: `1.5px solid ${INK}` }}>
+          <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 md:px-6 md:py-16 lg:flex-row lg:items-start lg:gap-12">
+            <div className="flex min-w-0 flex-1 flex-col gap-6">
+              <h2 className={sectionTitle}>What lands in your inbox</h2>
+              <ul className="grid gap-x-7 gap-y-5 sm:grid-cols-2">
+                {WHAT_YOU_GET.map((item) => (
+                  <li key={item.title} className="flex flex-col gap-1">
+                    <span className="text-lg font-bold">{item.title}</span>
+                    <span className="text-[15px] leading-normal" style={{ color: BODY }}>
+                      {item.body}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="shrink-0 lg:w-[400px]">
+              <NotesSample />
+            </div>
+          </div>
+        </section>
+
+        {/* Steps */}
+        <section className="mx-auto flex max-w-6xl flex-col gap-7 px-4 py-12 md:px-6 md:py-16">
+          <h2 className={sectionTitle}>Three steps, about two minutes of your time</h2>
+          <ol className="grid gap-[18px] md:grid-cols-3">
+            {CV_STEPS.map((step, index) => (
+              <li
+                key={step.title}
+                className="flex flex-col gap-2 rounded-[14px] p-[22px]"
+                style={{ background: PAPER, border: `1.5px solid ${INK}` }}
               >
-                <div
-                  className="grid h-7 w-7 place-items-center rounded-full text-sm font-extrabold"
-                  style={{ background: COLORS.page, color: COLORS.green }}
-                >
-                  {step.n}
-                </div>
-                <h2 className="text-base font-bold pt-0.5" style={{ color: COLORS.ink }}>
-                  {step.title}
-                </h2>
-                <p className="text-sm leading-relaxed" style={{ color: COLORS.body }}>
+                <span className="font-ticket text-[13px]" style={{ color: GREEN }}>
+                  0{index + 1}
+                </span>
+                <span className="text-[22px] font-bold">{step.title}</span>
+                <span className="text-base leading-normal" style={{ color: BODY }}>
                   {step.body}
-                </p>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Questions */}
+        <section className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-12 md:px-6 md:pb-16 lg:flex-row lg:gap-10">
+          <h2 className={`${sectionTitle} lg:w-[300px] lg:shrink-0`}>Questions chefs ask first</h2>
+          <dl className="min-w-0 flex-1" style={{ borderBottom: `1.5px solid ${INK}` }}>
+            {QUESTIONS.map((item) => (
+              <div key={item.q} className="flex flex-col gap-1.5 py-[18px]" style={{ borderTop: `1.5px solid ${INK}` }}>
+                <dt className="text-[19px] font-bold">{item.q}</dt>
+                <dd className="text-base leading-normal" style={{ color: BODY }}>
+                  {item.a}
+                </dd>
               </div>
             ))}
-          </section>
+          </dl>
+        </section>
 
-          {/* Full review */}
-          <section id="review-options" className="grid scroll-mt-6 justify-items-center">
-            <div
-              className="w-full max-w-[440px] overflow-hidden rounded-[22px]"
-              style={{
-                background: COLORS.panel,
-                boxShadow: `0 0 0 3px ${COLORS.dark}, 0 14px 30px rgba(37, 53, 19, 0.18)`,
-              }}
-            >
-              <div className="px-3 pt-3.5 pb-3 text-center" style={{ background: COLORS.dark }}>
-                <div
-                  className="text-[44px] leading-none font-extrabold tracking-[-0.03em]"
-                  style={{ color: COLORS.gold }}
-                >
-                  {percentOff}% OFF
-                </div>
-                <div className="mt-1 text-[13px] font-bold tracking-[0.08em]" style={{ color: "#FAF3E4" }}>
-                  <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
-                    ★
-                  </span>
-                  LIMITED TIME ONLY
-                  <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
-                    ★
-                  </span>
-                </div>
-              </div>
-              <div
-                className="flex items-center justify-center gap-3 px-5 py-3.5"
-                style={{ background: COLORS.greenSoft, borderBottom: "1.5px solid #CFDDB8" }}
-              >
-                <div className="flex shrink-0" aria-hidden="true">
-                  {[
-                    { initials: "MO", color: COLORS.green },
-                    { initials: "JK", color: COLORS.blue },
-                    { initials: "AS", color: "#E83E8C" },
-                    { initials: "TL", color: "#9C5A2B" },
-                  ].map((face, index) => (
-                    <span
-                      key={face.initials}
-                      className="grid h-8 w-8 place-items-center rounded-full text-[10px] font-extrabold tracking-[0.02em] text-white"
-                      style={{
-                        background: face.color,
-                        border: `2px solid ${COLORS.greenSoft}`,
-                        marginLeft: index === 0 ? 0 : -6,
-                      }}
-                    >
-                      {face.initials}
-                    </span>
-                  ))}
-                </div>
-                <p className="text-left text-[13px] leading-snug" style={{ color: COLORS.body }}>
-                  <strong style={{ color: COLORS.ink }}>{CV_REVIEWS_THIS_MONTH} chefs</strong> trusted me this
-                  month. Still no dinner invitations, but I&rsquo;m waiting&hellip; 😜
-                </p>
-              </div>
-              <div className="grid justify-items-center gap-3.5 px-6 pt-[22px] pb-6 text-center">
-                <span
-                  className="rounded-full px-3 py-1 text-[13px] font-bold"
-                  style={{ background: COLORS.greenSoft, color: COLORS.green }}
-                >
-                  Full CV &amp; Instagram review
-                </span>
-                <div className="flex items-center gap-4">
-                  <span className="relative text-[34px] font-bold" style={{ color: COLORS.muted }}>
-                    <span className="sr-only">Was </span>&pound;{CV_REVIEW_PRICE}
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1/2 -right-1.5 -left-1.5 h-1 -rotate-[14deg] rounded-sm"
-                      style={{ background: COLORS.red }}
-                    />
-                  </span>
-                  <span
-                    className="text-[76px] leading-[0.9] font-extrabold tracking-[-0.04em]"
-                    style={{ color: COLORS.green }}
-                  >
-                    <span className="sr-only">Now </span>&pound;{price}
-                  </span>
-                </div>
-                <ul className="mt-1 grid gap-1.5 text-left text-sm" style={{ color: COLORS.body }}>
-                  {[
-                    "Line-by-line CV notes",
-                    "Insight from thousands of chef CVs",
-                    "How to sell your skills & experience",
-                    "Fixes for length, layout & wording",
-                    "Instagram & bio review (if you have one)",
-                    "Jobs on the board that fit you",
-                  ].map((item) => (
-                    <li key={item}>
-                      <span className="mr-2 font-extrabold" style={{ color: COLORS.green2 }} aria-hidden="true">
-                        ✓
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <CvReviewChoiceLink
-                  tier="full"
-                  signedIn={signedIn}
-                  className="block w-full rounded-full px-6 py-3.5 text-[15px] font-extrabold text-white transition-opacity hover:opacity-90"
-                  style={{ background: COLORS.green }}
-                >
-                  Claim my &pound;{price} review &rarr;
-                </CvReviewChoiceLink>
-                <span className="text-xs font-semibold" style={{ color: COLORS.muted }}>
-                  {CV_REVIEW_OFFER_NOTE}
-                </span>
-              </div>
+        {/* Closing call to action */}
+        <section id="review-options" style={{ background: "var(--brand-gold)", borderTop: `1.5px solid ${INK}` }}>
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-11 md:px-6 md:py-14 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-col gap-3">
+              <h2 className="text-[32px] leading-[1.02] font-extrabold tracking-tight md:text-[52px]">
+                Send a CV that gets a reply
+              </h2>
+              <p className="text-lg" style={{ color: BODY }}>
+                Full CV and Instagram review. One payment of &pound;{price}, down from &pound;{CV_REVIEW_PRICE}{" "}
+                while it&rsquo;s new.
+              </p>
+              <CvProof ring="var(--brand-gold)" strong={INK} body={BODY} className="text-[15px]" />
             </div>
-          </section>
-        </div>
+            <CvReviewChoiceLink
+              tier="full"
+              signedIn={signedIn}
+              className="shrink-0 rounded-xl px-7 py-[18px] text-center text-lg font-extrabold whitespace-nowrap transition-opacity hover:opacity-90"
+              style={{ background: INK, color: PAPER }}
+            >
+              Get my CV checked for &pound;{price} &rarr;
+            </CvReviewChoiceLink>
+          </div>
+        </section>
       </main>
 
       <footer>

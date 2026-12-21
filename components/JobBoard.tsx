@@ -3,14 +3,15 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { Job } from "@/lib/jobs";
 import { formatDate } from "@/lib/format";
 import { GatedJobCard } from "@/components/GatedJobCard";
-import { flagForCountry } from "@/lib/places";
 import { SignupTeaser } from "@/components/SignupTeaser";
-import { CvCheckRibbon, CvLoggedInPromo, CvLoggedOutStrip } from "@/components/CvPromo";
+import { CvLoggedInPromo, CvLoggedOutStrip } from "@/components/CvPromo";
+import { CvHeroPanel, CvHowItWorks } from "@/components/CvReviewBits";
+import { CV_REVIEW_OFFER_PRICE } from "@/lib/cv-review-shared";
 import type { CvPromoKind } from "@/lib/cv-reviews";
 
 const cardStyle = {
   background: "var(--brand-card)",
-  border: "1px solid var(--brand-card-border)",
+  border: "1.5px solid var(--brand-ink)",
 };
 
 function place(job: Job) {
@@ -102,45 +103,38 @@ function EmptyState() {
   );
 }
 
-function tiltClass(index: number) {
-  return index % 2 === 0 ? "tgs-postcard-odd" : "tgs-postcard-even";
-}
+const ticketClass = "tgs-ticket flex h-full flex-col gap-3 rounded-[14px] p-5 text-left";
 
-function ViewDetails() {
-  return (
-    <span
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold text-white"
-      style={{ background: "var(--brand-forest)" }}
-    >
-      View details &rarr;
-    </span>
-  );
-}
-
-function PostcardBody({ job }: { job: Job }) {
-  const flag = flagForCountry(job.country);
+function TicketBody({ job }: { job: Job }) {
   return (
     <>
-      <h2 className="text-lg font-bold leading-snug" style={{ color: "var(--brand-ink)" }}>
+      <span
+        className="font-ticket flex justify-between gap-2.5 pb-2.5 text-xs tracking-[0.06em] uppercase"
+        style={{ color: "var(--brand-logo-green)", borderBottom: "1.5px dashed var(--brand-input-border)" }}
+      >
+        <span className="min-w-0 truncate">
+          {job.city}
+          {job.country ? ` · ${job.country}` : ""}
+        </span>
+        <span className="shrink-0" style={{ color: "var(--brand-subtle)" }}>
+          {formatDate(job.postedAt)}
+        </span>
+      </span>
+      <h2 className="text-[22px] leading-[1.15] font-bold tracking-tight" style={{ color: "var(--brand-ink)" }}>
         {job.role}
       </h2>
-      <span className="stamp">
-        {flag ? <b aria-hidden="true">{flag}</b> : null}
-        {job.city}
-      </span>
-      <p className="text-sm font-semibold" style={{ color: "var(--brand-meta)" }}>
+      <span className="text-[15px] font-semibold" style={{ color: "var(--brand-body)" }}>
         {job.venue}
-        {job.country ? ` · ${job.country}` : ""}
-      </p>
+      </span>
       {job.description ? (
-        <p className="msg text-sm leading-relaxed line-clamp-2" style={{ color: "var(--brand-body)" }}>
+        <span className="flex-1 text-[15px] leading-normal line-clamp-3" style={{ color: "var(--brand-body)" }}>
           {job.description}
-        </p>
+        </span>
       ) : (
-        <span className="msg" />
+        <span className="flex-1" />
       )}
-      <span className="pm">
-        <ViewDetails />
+      <span className="text-[15px] font-bold" style={{ color: "var(--brand-logo-green)" }}>
+        View role &rarr;
       </span>
     </>
   );
@@ -167,10 +161,10 @@ function CardList({
             <JobOpen
               gate={gate}
               href={jobHref(job.id, returnTo)}
-              className={`tgs-postcard ${tiltClass(index)} rounded-lg p-5 text-left transition-shadow hover:shadow-md`}
+              className={ticketClass}
               style={cardStyle}
             >
-              <PostcardBody job={job} />
+              <TicketBody job={job} />
             </JobOpen>
           </li>
           {index === insertAt ? <li>{insertAfter}</li> : null}
@@ -197,7 +191,7 @@ function JobGrid({
   const insertAt = insertAfter && twoColumns ? Math.min(1, jobs.length - 1) : -1;
 
   return (
-    <ul className={`grid grid-cols-2 gap-4 ${twoColumns ? "" : "lg:grid-cols-3"}`}>
+    <ul className={`grid grid-cols-2 gap-[18px] ${twoColumns ? "" : "lg:grid-cols-3"}`}>
       {jobs.map((job, index) => (
         <Fragment key={job.id}>
           <li
@@ -207,10 +201,10 @@ function JobGrid({
           >
             <Link
               href={jobHref(job.id, returnTo)}
-              className={`tgs-postcard ${tiltClass(index)} h-full rounded-lg p-5 transition-shadow hover:shadow-md`}
+              className={ticketClass}
               style={cardStyle}
             >
-              <PostcardBody job={job} />
+              <TicketBody job={job} />
             </Link>
           </li>
           {index === insertAt ? <li className="col-span-full">{insertAfter}</li> : null}
@@ -273,17 +267,15 @@ const bar = { background: "var(--brand-card-border)" };
 
 function PlaceholderCard() {
   return (
-    <div className="tgs-postcard rounded-lg p-5" style={cardStyle}>
+    <div className="flex flex-col gap-3 rounded-[14px] p-5" style={cardStyle}>
+      <div className="h-3 w-1/2 rounded-full" style={bar} />
       <div className="h-5 w-4/5 rounded-full" style={bar} />
-      <div className="stamp" style={{ opacity: 0.45 }} />
       <div className="h-3.5 w-1/2 rounded-full" style={bar} />
-      <div className="msg">
+      <div>
         <div className="h-3 w-full rounded-full" style={bar} />
         <div className="mt-2 h-3 w-4/5 rounded-full" style={bar} />
       </div>
-      <div className="pm">
-        <div className="h-8 w-28 rounded-full" style={{ background: "var(--brand-forest)", opacity: 0.4 }} />
-      </div>
+      <div className="h-3.5 w-24 rounded-full" style={{ background: "var(--brand-forest)", opacity: 0.4 }} />
     </div>
   );
 }
@@ -341,16 +333,45 @@ function repeat(count: number, render: (key: number) => ReactNode) {
 function WelcomeMotto() {
   return (
     <>
+      <p
+        className="font-ticket text-xs tracking-[0.08em] uppercase sm:text-[13px]"
+        style={{ color: "var(--brand-logo-green)" }}
+      >
+        Free &middot; No recruiters &middot; Apply direct
+      </p>
       <h1
-        className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl"
+        className="mt-4 text-[44px] leading-[0.98] font-extrabold tracking-[-0.03em] md:mt-5 md:text-6xl xl:text-[76px]"
         style={{ color: "var(--brand-ink)" }}
       >
         Culinary jobs in incredible places
       </h1>
-      <p className="mt-2 text-base sm:mt-3" style={{ color: "var(--brand-muted)" }}>
-        Free, no recruiters
+      <p className="mt-4 max-w-[46ch] text-lg leading-normal md:mt-5 md:text-[19px]" style={{ color: "var(--brand-body)" }}>
+        Farm kitchens, island cafes and small restaurants worth moving for. Every role is posted by the
+        kitchen itself.
       </p>
     </>
+  );
+}
+
+function CvTextLink() {
+  return (
+    <p className="text-[15px]" style={{ color: "var(--brand-body)" }}>
+      Applying but not hearing back?{" "}
+      <Link href="/cv-review" className="font-bold underline underline-offset-2" style={{ color: "var(--brand-logo-green)" }}>
+        Get your CV checked for &pound;{CV_REVIEW_OFFER_PRICE}
+      </Link>
+    </p>
+  );
+}
+
+function OpeningsHeading() {
+  return (
+    <h2
+      className="mb-5 pb-3 text-2xl font-bold tracking-tight md:text-[28px]"
+      style={{ color: "var(--brand-ink)", borderBottom: "1.5px solid var(--brand-ink)" }}
+    >
+      Latest openings
+    </h2>
   );
 }
 
@@ -367,6 +388,7 @@ function HeroBoard({
   returnTo,
   cvPromo,
   userEmail,
+  showCv,
 }: {
   jobs: Job[];
   signedIn: boolean;
@@ -375,21 +397,27 @@ function HeroBoard({
   returnTo: string;
   cvPromo: CvPromoKind | null;
   userEmail: string;
+  showCv: boolean;
 }) {
   return (
     <>
-      <section className="max-w-6xl mx-auto px-6 pb-10">
-        <div className="rounded-3xl px-10 py-14 text-center" style={cardStyle}>
-          <WelcomeMotto />
-          <div className="mt-8 max-w-3xl mx-auto text-left">{searchRow}</div>
+      <section className="mx-auto flex max-w-6xl flex-col gap-8 px-6 pt-2 pb-14 lg:flex-row lg:items-stretch">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-5">
+          <div>
+            <WelcomeMotto />
+          </div>
+          {searchRow}
+          {showCv && <CvTextLink />}
         </div>
+        {showCv && (
+          <div className="shrink-0 lg:w-[400px]">
+            <CvHeroPanel />
+          </div>
+        )}
       </section>
-      <CvCheckRibbon />
-      <div className="max-w-6xl mx-auto px-6 pb-8">
+      <div className="max-w-6xl mx-auto px-6 pb-10">
         {accountPromo(cvPromo, userEmail)}
-        <h2 className="mb-4 text-lg font-bold" style={{ color: "var(--brand-ink)" }}>
-          Latest openings
-        </h2>
+        <OpeningsHeading />
         {jobs.length === 0 ? (
           <EmptyState />
         ) : (
@@ -401,7 +429,7 @@ function HeroBoard({
           />
         )}
         {teaser && (
-          <LockedRows teaser={teaser} className="mt-4 grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <LockedRows teaser={teaser} className="mt-[18px] grid grid-cols-2 lg:grid-cols-3 gap-[18px]">
             {repeat(6, (i) => <PlaceholderCard key={i} />)}
           </LockedRows>
         )}
@@ -496,6 +524,9 @@ export function JobBoard({
   const teaser = teaserCount > 0 ? <SignupTeaser hiddenCount={teaserCount} next={next} /> : null;
 
   const mobileTeaser = teaser;
+  // The CV review panel leads for visitors and for members who have not sent a CV yet.
+  const showCv = !signedIn || cvPromo === "nudge";
+  const boardPromo = signedIn && !(showCv && !searching) ? cvPromo : null;
 
   return (
     <main className="flex-1">
@@ -503,22 +534,20 @@ export function JobBoard({
         {searching ? (
           <div className="mt-5 max-w-3xl mx-auto px-4 pb-6">{searchRow}</div>
         ) : (
-          <section className="max-w-3xl mx-auto px-4 pt-2 pb-6">
-            <div className="rounded-3xl px-5 py-8 text-center" style={cardStyle}>
+          <section className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pt-2 pb-8">
+            <div>
               <WelcomeMotto />
-              <div className="mt-6 text-left">{searchRow}</div>
             </div>
+            {searchRow}
+            {showCv && <CvHeroPanel />}
           </section>
         )}
-        {!searching && <CvCheckRibbon />}
         <div className="max-w-3xl mx-auto px-4 pb-8">
-          {accountPromo(signedIn ? cvPromo : null, userEmail)}
+          {accountPromo(boardPromo, userEmail)}
           {searching ? (
             <ResultsSummary count={totalCount} q={q} location={location} />
           ) : (
-            <h2 className="mb-4 text-lg font-bold" style={{ color: "var(--brand-ink)" }}>
-              Latest openings
-            </h2>
+            <OpeningsHeading />
           )}
           {jobs.length === 0 ? (
             <EmptyState />
@@ -563,11 +592,13 @@ export function JobBoard({
             searchRow={searchRow}
             teaser={teaser}
             returnTo={returnTo}
-            cvPromo={signedIn ? cvPromo : null}
+            cvPromo={boardPromo}
             userEmail={userEmail}
+            showCv={showCv}
           />
         )}
       </div>
+      {!searching && showCv && <CvHowItWorks />}
     </main>
   );
 }

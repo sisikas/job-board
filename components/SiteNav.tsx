@@ -6,92 +6,75 @@ import { usePathname } from "next/navigation";
 import { logout } from "@/app/actions/auth";
 import { openAuth } from "@/components/AuthModal";
 import { CurrencyFlag } from "@/components/KitchenPrices";
-
-function CvReviewPill() {
-  const pathname = usePathname();
-  const current = pathname === "/cv-review" || pathname.startsWith("/cv-review/");
-
-  return (
-    <Link
-      href="/cv-review"
-      aria-current={current ? "page" : undefined}
-      className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs md:text-sm font-bold whitespace-nowrap text-white transition-colors hover:bg-[var(--brand-brick-dark)]"
-      style={{
-        background: current ? "var(--brand-brick-dark)" : "var(--brand-brick)",
-      }}
-    >
-      CV review
-      <span
-        className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider leading-none"
-        style={{ background: "#FDFAF6", color: "var(--brand-brick)" }}
-      >
-        NEW
-      </span>
-    </Link>
-  );
-}
-
-function ForKitchensLink({ className = "text-xs underline decoration-1 underline-offset-4 md:text-sm" }: { className?: string }) {
-  const pathname = usePathname();
-  const current = pathname === "/for-kitchens" || pathname.startsWith("/for-kitchens/");
-
-  return (
-    <Link
-      href="/for-kitchens"
-      aria-current={current ? "page" : undefined}
-      className={className}
-      style={{ color: "#211c14" }}
-    >
-      Hiring?
-    </Link>
-  );
-}
+import { CV_REVIEW_OFFER_PRICE } from "@/lib/cv-review-shared";
 
 function isForKitchens(pathname: string) {
   return pathname === "/for-kitchens" || pathname.startsWith("/for-kitchens/");
 }
 
-function AccountActions({ signedIn, className }: { signedIn: boolean; className: string }) {
+const DARK_PILL = { background: "var(--brand-dark)", color: "var(--brand-card)" };
+
+function DesktopNav({ signedIn }: { signedIn: boolean }) {
   const pathname = usePathname();
-  const filled = { background: "var(--brand-logo-green)", color: "#fff" };
-  const outline = {
-    color: "var(--brand-logo-green)",
-    boxShadow: "inset 0 0 0 1.5px var(--brand-logo-green)",
-  };
+  const link = "py-3 text-[15px] font-semibold";
+  const pill = "rounded-full px-5 py-3 text-[15px] font-semibold transition-opacity hover:opacity-90";
+  const current = "underline decoration-2 underline-offset-[6px]";
+
+  if (isForKitchens(pathname)) {
+    return (
+      <div className="flex items-center gap-4">
+        <Link href="/" className={pill} style={DARK_PILL}>
+          Find a job
+        </Link>
+        <CurrencyFlag menuAlign="right" />
+      </div>
+    );
+  }
+
+  const onCvReview = pathname === "/cv-review" || pathname.startsWith("/cv-review/");
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-2 md:gap-x-4">
-      {isForKitchens(pathname) ? (
-        <>
-          <Link href="/" className={className} style={filled}>
-            Find a job
-          </Link>
-          <CurrencyFlag menuAlign="right" />
-        </>
-      ) : signedIn ? (
+    <nav
+      aria-label="Main"
+      className="flex flex-wrap items-center justify-end gap-x-[22px] gap-y-2"
+      style={{ color: "var(--brand-ink)" }}
+    >
+      <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={link}>
+        Jobs
+      </Link>
+      <Link
+        href="/cv-review"
+        aria-current={onCvReview ? "page" : undefined}
+        className={`${link} inline-flex items-center gap-2 ${onCvReview ? current : ""}`}
+      >
+        CV review
+        <span
+          className="font-ticket rounded px-1.5 py-0.5 text-xs font-medium no-underline"
+          style={{ background: "var(--brand-gold)", color: "var(--brand-ink)" }}
+        >
+          &pound;{CV_REVIEW_OFFER_PRICE}
+        </span>
+      </Link>
+      <Link href="/for-kitchens" className={link}>
+        Hiring?
+      </Link>
+      {signedIn ? (
         <form action={logout}>
-          <button type="submit" className={className} style={filled}>
+          <button type="submit" className={pill} style={DARK_PILL}>
             Log out
           </button>
         </form>
       ) : (
         <>
-          <button type="button" onClick={() => openAuth("/", "signup")} className={className} style={filled}>
-            Free Sign up
-          </button>
-          <button type="button" onClick={() => openAuth("/", "login")} className={className} style={outline}>
+          <button type="button" onClick={() => openAuth("/", "login")} className={link}>
             Log in
           </button>
+          <button type="button" onClick={() => openAuth("/", "signup")} className={pill} style={DARK_PILL}>
+            Sign up free
+          </button>
         </>
       )}
-      {!isForKitchens(pathname) && (
-        <>
-          <span aria-hidden="true" className="h-3.5 w-px md:h-5" style={{ background: "#c9b48a" }} />
-          <CvReviewPill />
-          <ForKitchensLink />
-        </>
-      )}
-    </div>
+    </nav>
   );
 }
 
@@ -128,14 +111,14 @@ function MobileNav({ signedIn }: { signedIn: boolean }) {
 
   return (
     <div className="md:hidden">
-      <div className="relative mx-auto flex h-[108px] max-w-3xl items-center px-4">
+      <div className="relative mx-auto flex h-[88px] max-w-3xl items-center px-4">
         <button
           type="button"
           className="flex h-11 w-11 items-center justify-center rounded-full"
           style={
             open
               ? { background: "var(--brand-logo-green)", color: "#fff" }
-              : { background: "var(--brand-brick)", color: "#fff" }
+              : { background: "var(--brand-dark)", color: "#fff" }
           }
           aria-expanded={open}
           aria-controls="phone-menu"
@@ -146,7 +129,7 @@ function MobileNav({ signedIn }: { signedIn: boolean }) {
         </button>
         <Link href="/" className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="The Good Sort" className="h-auto w-24" />
+          <img src="/logo.png" alt="The Good Sort" className="h-auto w-[76px]" />
         </Link>
         {forKitchens && (
           <div className="ml-auto">
@@ -207,10 +190,10 @@ function MobileNav({ signedIn }: { signedIn: boolean }) {
                   <span className="inline-flex items-center gap-2">
                     CV review
                     <span
-                      className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider leading-none text-white"
-                      style={{ background: "var(--brand-brick)" }}
+                      className="font-ticket rounded px-1.5 py-0.5 text-xs font-medium"
+                      style={{ background: "var(--brand-gold)", color: "var(--brand-ink)" }}
                     >
-                      NEW
+                      &pound;{CV_REVIEW_OFFER_PRICE}
                     </span>
                   </span>
                   <Chevron />
@@ -243,15 +226,12 @@ export function SiteNav({ signedIn }: { signedIn: boolean }) {
     <header className="relative z-20">
       <MobileNav signedIn={signedIn} />
 
-      <div className="hidden md:flex max-w-6xl mx-auto px-6 pt-10 pb-8 items-center justify-between gap-6">
+      <div className="hidden md:flex max-w-6xl mx-auto px-6 py-5 items-center justify-between gap-6">
         <Link href="/" className="shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="The Good Sort" className="w-28 h-auto" />
+          <img src="/logo.png" alt="The Good Sort" className="h-16 w-auto" />
         </Link>
-        <AccountActions
-          signedIn={signedIn}
-          className="rounded-full px-5 py-2.5 text-sm font-bold transition-opacity hover:opacity-90"
-        />
+        <DesktopNav signedIn={signedIn} />
       </div>
     </header>
   );

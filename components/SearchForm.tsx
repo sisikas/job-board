@@ -27,7 +27,10 @@ export async function SearchForm({
       action="/"
       welcome={welcome}
       signedIn={signedIn}
-      className={stacked ? "flex flex-col gap-3" : "flex flex-col sm:flex-row gap-2.5 sm:gap-3"}
+      className={
+        stacked ? "flex flex-col gap-3" : "tgs-hard-shadow flex flex-col gap-2.5 rounded-2xl p-2.5 sm:flex-row"
+      }
+      style={stacked ? undefined : { background: "var(--brand-card)", border: "1.5px solid var(--brand-ink)" }}
     >
       <LocationFilter
         groups={locations.groups}
@@ -41,7 +44,7 @@ export async function SearchForm({
         name="q"
         defaultValue={q}
         placeholder="Search by role or business"
-        className="flex-1 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2"
+        className="min-w-0 flex-1 rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2"
         style={{
           background: "var(--brand-card)",
           border: "1px solid var(--brand-input-border)",
@@ -50,10 +53,10 @@ export async function SearchForm({
       />
       <button
         type="submit"
-        className="rounded-xl px-5 py-2.5 text-sm font-bold text-white transition-colors"
-        style={{ background: "var(--brand-brick)" }}
+        className="rounded-[10px] px-6 py-3 text-base font-bold text-white transition-opacity hover:opacity-90"
+        style={{ background: "var(--brand-brick-dark)" }}
       >
-        Search
+        Search jobs
       </button>
     </TrackSearchForm>
   );
