@@ -132,14 +132,14 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
   // Empty strings are blank lines; the last one separates the note from the sign-off.
   const messageLines = [
     greeting,
-    "you\u2019re 1 min away from CV that doesn\u2019t get skipped.",
+    "you\u2019re 1 min away from a CV that doesn\u2019t get skipped.",
     "",
     "Here\u2019s also a 20% off treat :) \u{1F370}",
     "",
   ];
   const signOff = "Kate x";
   const buttonLabel = "Improve my CV";
-  const appliedLine = `20% off applied with ${PENDING_DISCOUNT_CODE} \u00b7 until Thursday`;
+  const appliedLine = "20% DISCOUNT already applied at checkout - until Thursday";
 
   const tick = (bg: string, content: string) =>
     `<td width="34" valign="top" style="padding:0 10px 0 0"><div style="width:24px;height:24px;border-radius:12px;background:${bg};color:#ffffff;font-size:13px;line-height:24px;text-align:center;font-weight:700">${content}</div></td>`;
@@ -168,7 +168,7 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#ebf3df;border-radius:10px">
           <tr>
             <td align="center" style="padding:10px 12px;font-size:14px;color:#3f5a20">
-              <span style="display:inline-block;width:20px;height:20px;border-radius:10px;background:#517228;color:#ffffff;font-size:11px;line-height:20px;text-align:center;font-weight:700;vertical-align:middle;margin-right:6px">&#10003;</span><span style="vertical-align:middle">20% off applied with <span style="font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(PENDING_DISCOUNT_CODE)}</span> &middot; until Thursday</span>
+              <span style="display:inline-block;width:20px;height:20px;border-radius:10px;background:#517228;color:#ffffff;font-size:11px;line-height:20px;text-align:center;font-weight:700;vertical-align:middle;margin-right:6px">&#10003;</span><span style="vertical-align:middle">${escapeHtml(appliedLine)}</span>
             </td>
           </tr>
         </table>
