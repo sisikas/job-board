@@ -129,12 +129,13 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
 
   const first = firstName(chef.name);
   const greeting = first ? `Heyy ${first},` : "Heyy,";
-  const noteBefore = "you\u2019re 1 min away from ";
-  const noteHighlight = "having a pro CV";
-  const noteAfter = ". I\u2019ve also added a 20% off treat :) \u{1F370}";
-  const noteParagraphHtml = `${escapeHtml(noteBefore)}<strong style="color:#4082a1">${escapeHtml(noteHighlight)}</strong>${escapeHtml(noteAfter)}`;
+  const noteBefore = "if you\u2019re worried employers don\u2019t read your CV, you\u2019re 1 min away from ";
+  const noteHighlight = "honest feedback";
+  const noteAfter = ".";
+  const treatLine = "I\u2019ve also added a 20% off treat :) \u{1F370}";
+  const noteParagraphHtml = `${escapeHtml(noteBefore)}<strong style="color:#4082a1">${escapeHtml(noteHighlight)}</strong>${escapeHtml(noteAfter)}<br>${escapeHtml(treatLine)}`;
   // The empty line is the blank line before the sign-off.
-  const messageLines = [greeting, `${noteBefore}${noteHighlight}${noteAfter}`, ""];
+  const messageLines = [greeting, `${noteBefore}${noteHighlight}${noteAfter}`, treatLine, ""];
   const signOff = "Kate x";
   const buttonLabel = "Improve my CV";
   const appliedLine = "20% DISCOUNT already applied at checkout - until Thursday";
