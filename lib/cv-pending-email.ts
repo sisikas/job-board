@@ -18,17 +18,15 @@ function firstName(fullName: string): string {
 }
 
 /**
- * The Stripe link for this person: email pre-filled, and the review id so the payment finds its review.
+ * The Stripe link for this person, used by both versions: the discount code, email pre-filled,
+ * and the review id so the payment finds its review.
  * prefilled_promo_code only takes effect when the payment link has promotion codes allowed in Stripe.
  */
-export function pendingPaymentUrl(
-  chef: { email: string; reviewId: string },
-  promoCode?: string
-): string {
+export function pendingPaymentUrl(chef: { email: string; reviewId: string }): string {
   const url = new URL(STRIPE_CV_REVIEW_URL);
+  url.searchParams.set("prefilled_promo_code", PENDING_DISCOUNT_CODE);
   if (chef.email.trim()) url.searchParams.set("prefilled_email", chef.email.trim());
   if (chef.reviewId) url.searchParams.set("client_reference_id", chef.reviewId);
-  if (promoCode) url.searchParams.set("prefilled_promo_code", promoCode);
   return url.toString();
 }
 
@@ -124,11 +122,10 @@ const B_STEPS = [
 
 /**
  * Version B of the nudge: shorter note, a 3-step checklist, and the discount shown as already applied.
- * The button link carries the code so Stripe can pre-fill it at checkout.
  */
 export function renderPendingEmailB(chef: PendingChef): PendingEmail {
   const subject = PENDING_EMAIL_SUBJECT;
-  const paymentUrl = pendingPaymentUrl(chef, PENDING_DISCOUNT_CODE);
+  const paymentUrl = pendingPaymentUrl(chef);
 
   const first = firstName(chef.name);
   const greeting = first ? `Heyy ${first},` : "Heyy,";
