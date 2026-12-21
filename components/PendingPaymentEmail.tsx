@@ -30,11 +30,14 @@ export function PendingPaymentEmail({
   name,
   email: chefEmail,
   nudgeSentAt,
+  preview = false,
 }: {
   reviewId: string;
   name: string;
   email: string;
   nudgeSentAt: string | null;
+  /** Sample data with no real review behind it: "Mark as sent" is disabled so nothing is saved. */
+  preview?: boolean;
 }) {
   const [variant, setVariant] = useState<PendingEmailVariant>("A");
   const email = useMemo(
@@ -52,6 +55,7 @@ export function PendingPaymentEmail({
   const first = name.trim().split(/\s+/)[0] || "them";
 
   async function setSent(sent: boolean) {
+    if (preview) return;
     setMarking(true);
     try {
       const res = await fetch(`/api/admin/reviews/${reviewId}`, {
@@ -134,7 +138,8 @@ export function PendingPaymentEmail({
           </button>
           <button
             type="button"
-            disabled={marking}
+            disabled={marking || preview}
+            title={preview ? "Disabled in the preview" : undefined}
             onClick={() => void setSent(!sentAt)}
             className="rounded-full px-3.5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
             style={
