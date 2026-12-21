@@ -1,7 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { renderPendingEmail, SIGN_OFF_IMAGE_PATH } from "@/lib/cv-pending-email";
+import {
+  PENDING_EMAIL_VARIANTS,
+  renderPendingEmailVariant,
+  SIGN_OFF_IMAGE_PATH,
+  type PendingEmailVariant,
+} from "@/lib/cv-pending-email";
 import { formatShortDate, SITE_HOME_URL } from "@/lib/cv-review-shared";
 
 const COLORS = {
@@ -31,9 +36,10 @@ export function PendingPaymentEmail({
   email: string;
   nudgeSentAt: string | null;
 }) {
+  const [variant, setVariant] = useState<PendingEmailVariant>("A");
   const email = useMemo(
-    () => renderPendingEmail({ name, email: chefEmail, reviewId }),
-    [name, chefEmail, reviewId]
+    () => renderPendingEmailVariant(variant, { name, email: chefEmail, reviewId }),
+    [variant, name, chefEmail, reviewId]
   );
   // The copied email points at the live site for the sign-off picture. The preview here uses this site's own copy.
   const previewHtml = useMemo(
@@ -81,7 +87,7 @@ export function PendingPaymentEmail({
           "text/plain": new Blob([email.text], { type: "text/plain" }),
         }),
       ]);
-      setNotice("Email copied. In Gmail, click the message body and paste.");
+      setNotice(`Email ${variant} copied. In Gmail, click the message body and paste.`);
     } catch {
       setNotice("Could not copy. Select the preview below, copy it, and paste it into Gmail.");
     }
@@ -154,9 +160,38 @@ export function PendingPaymentEmail({
           {notice}
         </p>
       )}
-      <p className="text-xs" style={{ color: COLORS.muted }}>
-        Subject: {email.subject}
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <div
+          role="tablist"
+          aria-label="Email version"
+          className="inline-flex gap-1 rounded-full p-1"
+          style={{ background: COLORS.page }}
+        >
+          {PENDING_EMAIL_VARIANTS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={variant === v}
+              onClick={() => {
+                setVariant(v);
+                setNotice("");
+              }}
+              className="rounded-full px-4 py-1 text-xs font-bold cursor-pointer"
+              style={
+                variant === v
+                  ? { background: COLORS.green, color: "#FFFFFF" }
+                  : { background: "transparent", color: COLORS.body }
+              }
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs" style={{ color: COLORS.muted }}>
+          Subject: {email.subject}
+        </p>
+      </div>
       <div
         className="overflow-hidden rounded-xl bg-white p-3"
         style={{ boxShadow: `inset 0 0 0 1.5px ${COLORS.line}` }}

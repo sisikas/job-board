@@ -1,6 +1,7 @@
 import { SITE_HOME_URL, STRIPE_CV_REVIEW_URL } from "@/lib/cv-review-shared";
 
 export const PENDING_DISCOUNT_CODE = "TASTY20";
+const PENDING_EMAIL_SUBJECT = "Check out your CV!";
 /** "Kate x" drawn in Kalam, 2x size (111x55), on the card's cream background. Lives in /public. */
 export const SIGN_OFF_IMAGE_PATH = "/kate-x.png";
 
@@ -16,25 +17,37 @@ function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] || "";
 }
 
-/** The Stripe link for this person: email pre-filled, and the review id so the payment finds its review. */
-export function pendingPaymentUrl(chef: { email: string; reviewId: string }): string {
+/**
+ * The Stripe link for this person: email pre-filled, and the review id so the payment finds its review.
+ * prefilled_promo_code only takes effect when the payment link has promotion codes allowed in Stripe.
+ */
+export function pendingPaymentUrl(
+  chef: { email: string; reviewId: string },
+  promoCode?: string
+): string {
   const url = new URL(STRIPE_CV_REVIEW_URL);
   if (chef.email.trim()) url.searchParams.set("prefilled_email", chef.email.trim());
   if (chef.reviewId) url.searchParams.set("client_reference_id", chef.reviewId);
+  if (promoCode) url.searchParams.set("prefilled_promo_code", promoCode);
   return url.toString();
+}
+
+type PendingEmail = { subject: string; text: string; html: string; paymentUrl: string };
+type PendingChef = { name: string; email: string; reviewId: string };
+
+export type PendingEmailVariant = "A" | "B";
+export const PENDING_EMAIL_VARIANTS: PendingEmailVariant[] = ["A", "B"];
+
+export function renderPendingEmailVariant(variant: PendingEmailVariant, chef: PendingChef): PendingEmail {
+  return variant === "B" ? renderPendingEmailB(chef) : renderPendingEmail(chef);
 }
 
 /**
  * The nudge email for people who chose the paid review but have not paid yet.
  * Same look as the job alert emails. Pure strings, so it works in the browser and on the server.
  */
-export function renderPendingEmail(chef: { name: string; email: string; reviewId: string }): {
-  subject: string;
-  text: string;
-  html: string;
-  paymentUrl: string;
-} {
-  const subject = "Check out your CV!";
+export function renderPendingEmail(chef: PendingChef): PendingEmail {
+  const subject = PENDING_EMAIL_SUBJECT;
   const paymentUrl = pendingPaymentUrl(chef);
 
   const first = firstName(chef.name);
@@ -94,6 +107,84 @@ export function renderPendingEmail(chef: { name: string; email: string; reviewId
     "",
     encourage,
     `${buttonLabel}: ${paymentUrl}`,
+  ].join("\n");
+
+  return { subject, text, html, paymentUrl };
+}
+
+const B_STEPS = [
+  { label: "CV sent", done: true },
+  { label: "Review chosen", done: true },
+  {
+    label: "Finish your review",
+    done: false,
+    detail: "Clear notes on your title, experience and photos, as a PDF in your inbox.",
+  },
+];
+
+/**
+ * Version B of the nudge: shorter note, a 3-step checklist, and the discount shown as already applied.
+ * The button link carries the code so Stripe can pre-fill it at checkout.
+ */
+export function renderPendingEmailB(chef: PendingChef): PendingEmail {
+  const subject = PENDING_EMAIL_SUBJECT;
+  const paymentUrl = pendingPaymentUrl(chef, PENDING_DISCOUNT_CODE);
+
+  const first = firstName(chef.name);
+  const greeting = first ? `Heyy ${first},` : "Heyy,";
+  const messageLines = [
+    greeting,
+    "your CV review is half finished and still saved, so it takes a minute to complete. I\u2019ve added 20% off for you, already applied when you click \u{1F370}",
+  ];
+  const signOff = "Kate x";
+  const buttonLabel = "Complete my review";
+  const appliedLine = `20% off applied with ${PENDING_DISCOUNT_CODE} \u00b7 until Thursday`;
+
+  const tick = (bg: string, content: string) =>
+    `<td width="34" valign="top" style="padding:0 10px 0 0"><div style="width:24px;height:24px;border-radius:12px;background:${bg};color:#ffffff;font-size:13px;line-height:24px;text-align:center;font-weight:700">${content}</div></td>`;
+
+  const stepsHtml = B_STEPS.map((step, index) => {
+    const icon = step.done ? tick("#517228", "&#10003;") : tick("#6286a7", String(index + 1));
+    const label = step.done
+      ? `<div style="font-size:15px;line-height:24px;color:#8a7f68;text-decoration:line-through">${escapeHtml(step.label)}</div>`
+      : `<div style="font-size:15px;line-height:24px;color:#211c14;font-weight:600">${escapeHtml(step.label)}</div>`;
+    const detail = step.detail
+      ? `<div style="font-size:14px;line-height:1.45;color:#6b6355;margin-top:2px">${escapeHtml(step.detail)}</div>`
+      : "";
+    return `<tr>${icon}<td valign="top" style="padding:0 0 10px">${label}${detail}</td></tr>`;
+  }).join("");
+
+  const html = `
+    <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;background:#f7e9bd;padding:14px;border-radius:16px">
+      <div style="background:#fdfaf6;color:#211c14;border-radius:12px;padding:24px 22px 22px;line-height:1.5">
+        <p style="margin:0 0 10px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#517228;font-weight:700">The Good Sort</p>
+        <p style="margin:0 0 18px;color:#211c14;font-family:system-ui,sans-serif;font-size:15px;line-height:1.6">${messageLines.map((line) => escapeHtml(line)).join("<br>")}<br><em>${escapeHtml(signOff)}</em></p>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 8px">${stepsHtml}</table>
+
+        <a href="${escapeHtml(paymentUrl)}" style="display:block;background:#517228;color:#ffffff;text-decoration:none;font-weight:700;font-size:17px;text-align:center;padding:15px 20px;border-radius:999px;margin:0 0 14px">${escapeHtml(buttonLabel)}</a>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#ebf3df;border-radius:10px">
+          <tr>
+            <td align="center" style="padding:10px 12px;font-size:14px;color:#3f5a20">
+              <span style="display:inline-block;width:20px;height:20px;border-radius:10px;background:#517228;color:#ffffff;font-size:11px;line-height:20px;text-align:center;font-weight:700;vertical-align:middle;margin-right:6px">&#10003;</span><span style="vertical-align:middle">20% off applied with <span style="font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(PENDING_DISCOUNT_CODE)}</span> &middot; until Thursday</span>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>`;
+
+  const text = [
+    ...messageLines,
+    signOff,
+    "",
+    ...B_STEPS.map((step, index) =>
+      step.done ? `\u2713 ${step.label}` : `${index + 1}. ${step.label}${step.detail ? ` \u2013 ${step.detail}` : ""}`
+    ),
+    "",
+    `${buttonLabel}: ${paymentUrl}`,
+    "",
+    appliedLine,
   ].join("\n");
 
   return { subject, text, html, paymentUrl };
