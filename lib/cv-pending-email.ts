@@ -112,7 +112,7 @@ export function renderPendingEmail(chef: PendingChef): PendingEmail {
 
 const B_STEPS = [
   { label: "CV sent", done: true },
-  { label: "Review chosen", done: true },
+  { label: "Info uploaded", done: true },
   {
     label: "Finish your review",
     done: false,
