@@ -1,7 +1,7 @@
 import { SITE_HOME_URL, STRIPE_CV_REVIEW_URL } from "@/lib/cv-review-shared";
 
 export const PENDING_DISCOUNT_CODE = "TASTY20";
-const PENDING_EMAIL_SUBJECT = "Check out your CV!";
+const PENDING_EMAIL_SUBJECT = "Your CV fix - one last step";
 /** "Kate x" drawn in Kalam, 2x size (111x55), on the card's cream background. Lives in /public. */
 export const SIGN_OFF_IMAGE_PATH = "/kate-x.png";
 
