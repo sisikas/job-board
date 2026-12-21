@@ -20,7 +20,8 @@ import {
   parseNoteBlocks,
   parseNoteInline,
   RUBRIC_LABELS,
-  verdictRingFill,
+  VERDICT_RING_FILL,
+  VERDICT_RING_LABEL,
   type BioRatingValue,
   type RatingValue,
   type ReviewNotesDoc,
@@ -549,8 +550,6 @@ export async function renderChefReviewPdf({
   const fingersPath = path.join(process.cwd(), "public", "emoji", "crossed-fingers.png");
 
   const hasQuote = Boolean(doc.quote.trim());
-  const ringFill = verdictRingFill(doc.ringLabel);
-
   const embeddablePins = pinnedImages
     .filter((img) => img.type === "image/jpeg" || img.type === "image/png")
     .slice(0, 3)
@@ -578,19 +577,17 @@ export async function renderChefReviewPdf({
                 cy={RING_SIZE / 2}
                 r={(RING_SIZE - RING_STROKE) / 2}
                 fill={BRAND.card}
-                stroke={ringFill >= 1 ? BRAND.green2 : BRAND.line}
+                stroke={BRAND.line}
                 strokeWidth={RING_STROKE}
               />
-              {ringFill > 0 && ringFill < 1 && (
-                <Path
-                  d={verdictRingArc(ringFill)}
-                  fill="none"
-                  stroke={BRAND.green2}
-                  strokeWidth={RING_STROKE}
-                />
-              )}
+              <Path
+                d={verdictRingArc(VERDICT_RING_FILL)}
+                fill="none"
+                stroke={BRAND.green2}
+                strokeWidth={RING_STROKE}
+              />
             </Svg>
-            <Text style={styles.ringText}>{doc.ringLabel}</Text>
+            <Text style={styles.ringText}>{VERDICT_RING_LABEL}</Text>
           </View>
           <View style={styles.verdictCopy}>
             <Text style={styles.headline}>{doc.headline}</Text>

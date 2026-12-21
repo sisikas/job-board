@@ -67,12 +67,11 @@ export type ReviewNotesDoc = {
 };
 
 /**
- * Share of the verdict ring drawn in green, clockwise from the top. Same on the notes sheet and the PDF.
- * Only "Nearly there" is partly filled; any other badge text gets a full ring.
+ * Every applicant gets the same verdict badge on the notes sheet and the PDF, whatever ringLabel holds.
+ * The fill is the share of the ring drawn in green, clockwise from the top.
  */
-export function verdictRingFill(ringLabel: string): number {
-  return /^nearly\s+there$/i.test(ringLabel.trim()) ? 0.75 : 1;
-}
+export const VERDICT_RING_LABEL = "Nearly\nthere";
+export const VERDICT_RING_FILL = 0.75;
 
 /** The five rating rows, worded exactly as on the review desk. */
 export const RUBRIC_LABELS = {
@@ -92,13 +91,6 @@ type RatedFields = Pick<
   | "ratingBio"
   | "noInstagram"
 >;
-
-/** True for Great / Nearly / Needs work. Unanswered and Not applicable are left out of the score. */
-export function isScoredRating(
-  rating: BioRatingValue | RatingValue | null | undefined
-): rating is RatingValue {
-  return rating === "ready" || rating === "nearly" || rating === "needs_work";
-}
 
 /**
  * Rows for the notes page and PDF, straight from what was rated on the review desk.
@@ -359,24 +351,6 @@ function firstName(fullName: string): string {
   return first || "Chef";
 }
 
-function deriveRingLabel(review: ReviewDetail): string {
-  const ratings = [
-    review.ratingCvLayout,
-    review.ratingExperience,
-    review.ratingProfile,
-    review.ratingPhotography,
-    review.noInstagram ? null : review.ratingBio,
-  ].filter(isScoredRating);
-
-  if (ratings.length === 0) return "Nearly\nthere";
-  const score =
-    ratings.reduce((sum, r) => sum + (r === "ready" ? 3 : r === "nearly" ? 2 : 1), 0) /
-    ratings.length;
-  if (score >= 2.6) return "Ready\nto send";
-  if (score >= 1.7) return "Nearly\nthere";
-  return "Needs a\nrework";
-}
-
 export function buildDefaultNotesDoc(
   review: ReviewDetail,
   matchedJobs: NotesMatchedJob[]
@@ -393,7 +367,7 @@ export function buildDefaultNotesDoc(
   const igBioNote = "";
 
   return {
-    ringLabel: deriveRingLabel(review),
+    ringLabel: VERDICT_RING_LABEL,
     headline: `Your review, ${first}`,
     quote,
     cvPoints: ratingRowsFromReview(review),

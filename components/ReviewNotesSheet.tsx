@@ -11,7 +11,8 @@ import {
   pdfFilenameForChef,
   RETENTION_DAYS_AFTER_SENT,
   RUBRIC_LABELS,
-  verdictRingFill,
+  VERDICT_RING_FILL,
+  VERDICT_RING_LABEL,
   type NoteBlock,
   type BioRatingValue,
   type RatingValue,
@@ -428,30 +429,19 @@ export function ReviewNotesSheet({
           <div
             className="grid h-[84px] w-[84px] place-items-center rounded-full shrink-0"
             style={{
-              background: `conic-gradient(${COLORS.green2} 0 ${verdictRingFill(doc.ringLabel) * 100}%, ${COLORS.line} 0)`,
+              background: `conic-gradient(${COLORS.green2} 0 ${VERDICT_RING_FILL * 100}%, ${COLORS.line} 0)`,
             }}
           >
             <div
               className="grid h-[66px] w-[66px] place-items-center rounded-full px-1 text-center"
               style={{ background: COLORS.card }}
             >
-              {editing ? (
-                <textarea
-                  rows={2}
-                  value={doc.ringLabel}
-                  onChange={(e) => updateDoc((prev) => ({ ...prev, ringLabel: e.target.value }))}
-                  aria-label="Verdict badge"
-                  className="w-full resize-none bg-transparent text-center text-xs font-extrabold leading-tight outline-none"
-                  style={{ color: COLORS.green, ...editBoxStyle }}
-                />
-              ) : (
-                <span
-                  className="whitespace-pre-line text-[13px] font-extrabold leading-tight"
-                  style={{ color: COLORS.green }}
-                >
-                  {doc.ringLabel}
-                </span>
-              )}
+              <span
+                className="whitespace-pre-line text-[13px] font-extrabold leading-tight"
+                style={{ color: COLORS.green }}
+              >
+                {VERDICT_RING_LABEL}
+              </span>
             </div>
           </div>
 
