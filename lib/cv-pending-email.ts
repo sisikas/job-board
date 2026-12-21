@@ -129,14 +129,12 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
 
   const first = firstName(chef.name);
   const greeting = first ? `Heyy ${first},` : "Heyy,";
-  // Empty strings are blank lines; the last one separates the note from the sign-off.
-  const messageLines = [
-    greeting,
-    "you\u2019re 1 min away from a CV that doesn\u2019t get skipped.",
-    "",
-    "Here\u2019s also a 20% off treat :) \u{1F370}",
-    "",
-  ];
+  const noteBefore = "you\u2019re 1 min away from a ";
+  const noteHighlight = "CV that doesn\u2019t get skipped";
+  const noteAfter = ". Here\u2019s also a 20% off treat :) \u{1F370}";
+  const noteParagraphHtml = `${escapeHtml(noteBefore)}<strong style="color:#4082a1">${escapeHtml(noteHighlight)}</strong>${escapeHtml(noteAfter)}`;
+  // The empty line is the blank line before the sign-off.
+  const messageLines = [greeting, `${noteBefore}${noteHighlight}${noteAfter}`, ""];
   const signOff = "Kate x";
   const buttonLabel = "Improve my CV";
   const appliedLine = "20% DISCOUNT already applied at checkout - until Thursday";
@@ -159,7 +157,7 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
     <div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;background:#f7e9bd;padding:14px;border-radius:16px">
       <div style="background:#fdfaf6;color:#211c14;border-radius:12px;padding:24px 22px 22px;line-height:1.5">
         <p style="margin:0 0 10px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#517228;font-weight:700">The Good Sort</p>
-        <p style="margin:0 0 18px;color:#211c14;font-family:system-ui,sans-serif;font-size:15px;line-height:1.6">${messageLines.map((line) => escapeHtml(line)).join("<br>")}<br><em>${escapeHtml(signOff)}</em></p>
+        <p style="margin:0 0 18px;color:#211c14;font-family:system-ui,sans-serif;font-size:15px;line-height:1.6">${escapeHtml(greeting)}<br>${noteParagraphHtml}<br><br><em>${escapeHtml(signOff)}</em></p>
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 8px">${stepsHtml}</table>
 
