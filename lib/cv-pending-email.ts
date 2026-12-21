@@ -137,7 +137,7 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
   // The empty line is the blank line before the sign-off.
   const messageLines = [greeting, `${noteBefore}${noteHighlight}${noteAfter}`, treatLine, ""];
   const signOff = "Kate x";
-  const buttonLabel = "Improve my CV";
+  const buttonLabel = "Finish Check";
   const appliedLine = "20% DISCOUNT already applied at checkout - until Thursday";
 
   const tick = (bg: string, content: string) =>
@@ -162,7 +162,13 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 8px">${stepsHtml}</table>
 
-        <a href="${escapeHtml(paymentUrl)}" style="display:block;background:#517228;color:#ffffff;text-decoration:none;font-weight:700;font-size:17px;text-align:center;padding:15px 20px;border-radius:999px;margin:0 0 14px">${escapeHtml(buttonLabel)}</a>
+        <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:8px auto 20px">
+          <tr>
+            <td align="center" bgcolor="#d6f06b" style="background:#d6f06b;border:3px solid #22330f;border-radius:999px;box-shadow:6px 6px 0 #22330f">
+              <a href="${escapeHtml(paymentUrl)}" style="display:inline-block;background:#d6f06b;color:#22330f;text-decoration:none;font-family:system-ui,sans-serif;font-weight:900;font-size:19px;line-height:24px;white-space:nowrap;padding:15px 30px;border-radius:999px">${escapeHtml(buttonLabel)}&nbsp;&#128640;</a>
+            </td>
+          </tr>
+        </table>
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#ebf3df;border-radius:10px">
           <tr>
@@ -182,7 +188,7 @@ export function renderPendingEmailB(chef: PendingChef): PendingEmail {
       step.done ? `\u2713 ${step.label}` : `${index + 1}. ${step.label}${step.detail ? ` \u2013 ${step.detail}` : ""}`
     ),
     "",
-    `${buttonLabel}: ${paymentUrl}`,
+    `${buttonLabel} \u{1F680}: ${paymentUrl}`,
     "",
     appliedLine,
   ].join("\n");
