@@ -140,7 +140,7 @@ export function LocationFilter({
           blurTimer.current = window.setTimeout(() => setOpen(false), 120);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2"
+        className="w-full rounded-xl px-4 py-3 text-base focus:outline-none focus:ring-2"
         style={{
           background: "var(--brand-card)",
           border: "1px solid var(--brand-input-border)",

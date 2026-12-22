@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Confetti } from "@/components/PostJobThanks";
+import { CvProof } from "@/components/CvReviewBits";
 import { trackCvReviewSubmit, trackCvReviewView } from "@/lib/google-analytics";
 import {
   cleanInstagramHandle,
@@ -22,6 +23,9 @@ const COLORS = {
   muted: "#8A7F68",
   faint: "#C4B89A",
   line: "#E4D7B4",
+  field: "#8A7F68",
+  dark: "#253513",
+  gold: "#E9C27A",
   green: "#517228",
   green2: "#63912F",
   greenSoft: "#E8EFDB",
@@ -165,10 +169,10 @@ export function CvReviewStartForm({
   if (submittedFirstName) {
     return (
       <div
-        className="rounded-3xl p-7 sm:p-9 flex flex-col gap-5"
+        className="mx-auto flex max-w-2xl flex-col gap-5 rounded-2xl p-7 sm:p-9"
         style={{
           background: COLORS.panel,
-          border: `1px solid ${COLORS.line}`,
+          border: `1.5px solid ${COLORS.ink}`,
         }}
       >
         <Confetti />
@@ -227,7 +231,7 @@ export function CvReviewStartForm({
           ))}
         </div>
 
-        <p className="text-sm leading-relaxed" style={{ color: COLORS.muted }}>
+        <p className="text-base leading-relaxed" style={{ color: COLORS.body }}>
           Your notes will be in your inbox within 4-6 days! While you wait, have a nose at the latest
           jobs and pick the ones you&rsquo;ll be sending the new CV to.
         </p>
@@ -248,29 +252,35 @@ export function CvReviewStartForm({
   const isPdfSelected = cvFile?.name.toLowerCase().endsWith(".pdf") || cvFile?.type === "application/pdf";
 
   return (
-    <form
-      onSubmit={(e) => void handleSubmit(e)}
-      noValidate
-      className="rounded-3xl p-6 sm:p-8 flex flex-col gap-5"
-      style={{
-        background: COLORS.panel,
-        border: `1px solid ${COLORS.line}`,
-      }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: COLORS.ink }}>
-          CV review
-        </h1>
-        <div
-          className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold"
-          style={{ background: COLORS.page, color: COLORS.ink }}
+    <div className="flex flex-col gap-5">
+      <ol className="font-ticket flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs sm:gap-x-3 sm:text-[13px]" aria-label="Steps">
+        <li className="rounded-full px-3 py-2" style={{ background: COLORS.dark, color: COLORS.panel }} aria-current="step">
+          1 Details
+        </li>
+        <li className="px-1 py-2" style={{ color: COLORS.body }}>
+          2 Pay &pound;{CV_REVIEW_OFFER_PRICE}
+        </li>
+        <li className="px-1 py-2" style={{ color: COLORS.body }}>
+          3 Notes in 4&ndash;6 days
+        </li>
+      </ol>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          noValidate
+          className="flex min-w-0 flex-1 flex-col gap-5 rounded-2xl p-5 sm:p-8"
+          style={{
+            background: COLORS.panel,
+            border: `1.5px solid ${COLORS.ink}`,
+          }}
         >
-          Full review
-          <s className="font-semibold" style={{ color: COLORS.muted }}>
-            &pound;{CV_REVIEW_PRICE}
-          </s>
-          <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_OFFER_PRICE}</span>
-        </div>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-[30px] leading-[1.05] font-extrabold tracking-tight sm:text-4xl" style={{ color: COLORS.ink }}>
+          Send Kate your CV
+        </h1>
+        <p className="text-base" style={{ color: COLORS.body }}>
+          Takes about two minutes. You pay on the next step.
+        </p>
       </div>
 
       {/* Hidden honeypot spam trap */}
@@ -310,10 +320,10 @@ export function CvReviewStartForm({
           onChange={(e) => setName(e.target.value)}
           placeholder="Maya Okafor"
           autoComplete="name"
-          className="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none"
+          className="w-full rounded-xl px-3.5 py-3.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#4082A1]"
           style={{
-            background: COLORS.panel,
-            border: `1.5px solid ${COLORS.line}`,
+            background: "#fff",
+            border: `1.5px solid ${COLORS.field}`,
             color: COLORS.ink,
           }}
         />
@@ -351,16 +361,16 @@ export function CvReviewStartForm({
             setDragActive(false);
             pickCvFile(e.dataTransfer.files?.[0]);
           }}
-          className="rounded-2xl p-5 text-center grid gap-2 justify-items-center cursor-pointer transition-colors"
+          className="grid cursor-pointer justify-items-center gap-2 rounded-[10px] px-4 py-6 text-center transition-colors focus-visible:ring-2 focus-visible:ring-[#4082A1] focus-visible:outline-none"
           style={{
-            background: COLORS.panel,
-            border: `2px dashed ${dragActive ? COLORS.blue : COLORS.line}`,
+            background: COLORS.page,
+            border: `1.5px dashed ${dragActive ? COLORS.blue : COLORS.ink}`,
           }}
         >
           {cvFile && (
             <div
               className="inline-flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold max-w-full"
-              style={{ background: COLORS.page, color: COLORS.ink }}
+              style={{ background: COLORS.panel, color: COLORS.ink }}
             >
               <span
                 className="grid h-[34px] w-[28px] shrink-0 place-items-center rounded-[5px] text-[9px] font-extrabold text-white"
@@ -374,11 +384,11 @@ export function CvReviewStartForm({
               </span>
             </div>
           )}
-          <span className="text-[13px]" style={{ color: COLORS.muted }}>
-            Drop a PDF or Word file here, or{" "}
-            <span className="underline font-semibold" style={{ color: COLORS.ink }}>
-              browse
-            </span>
+          <span className="text-base font-bold" style={{ color: COLORS.ink }}>
+            {cvFile ? "Choose a different file" : "Choose a file or drop it here"}
+          </span>
+          <span className="text-sm" style={{ color: COLORS.body }}>
+            PDF or Word, up to 4 MB
           </span>
         </div>
       </div>
@@ -404,10 +414,10 @@ export function CvReviewStartForm({
               onChange={(e) => setIgRaw(e.target.value)}
               placeholder="maya.cooks.fire"
               autoComplete="off"
-              className="w-full rounded-xl pl-8 pr-3.5 py-3 text-[15px] outline-none disabled:opacity-50"
+              className="w-full rounded-xl pl-8 pr-3.5 py-3.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#4082A1] disabled:opacity-50"
               style={{
-                background: COLORS.panel,
-                border: `1.5px solid ${COLORS.line}`,
+                background: "#fff",
+                border: `1.5px solid ${COLORS.field}`,
                 color: COLORS.ink,
               }}
             />
@@ -473,21 +483,15 @@ export function CvReviewStartForm({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setRoleWanted(role)}
-                className="rounded-full px-3.5 py-2 text-sm font-semibold transition-all cursor-pointer"
+                className="min-h-11 cursor-pointer rounded-full px-4 text-[15px] font-semibold transition-colors"
                 style={
                   active
-                    ? { background: COLORS.green, color: "#fff" }
-                    : other
-                      ? {
-                          background: "#E4E0D8",
-                          color: COLORS.body,
-                          boxShadow: "inset 0 0 0 1.5px #C9C3B6",
-                        }
-                      : {
-                          background: COLORS.panel,
-                          color: COLORS.body,
-                          boxShadow: `inset 0 0 0 1.5px ${COLORS.line}`,
-                        }
+                    ? { background: COLORS.dark, color: COLORS.panel, boxShadow: `inset 0 0 0 1.5px ${COLORS.dark}` }
+                    : {
+                        background: other ? "#E4E0D8" : "#fff",
+                        color: COLORS.ink,
+                        boxShadow: `inset 0 0 0 1.5px ${COLORS.ink}`,
+                      }
                 }
               >
                 {role}
@@ -509,10 +513,10 @@ export function CvReviewStartForm({
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="type a city or country"
-            className="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none placeholder:text-[#8A7F68]"
+            className="w-full rounded-xl px-3.5 py-3.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#4082A1] placeholder:text-[#6B6252]"
             style={{
               background: COLORS.panel,
-              border: `1.5px solid ${COLORS.line}`,
+              border: `1.5px solid ${COLORS.field}`,
               color: COLORS.ink,
             }}
           />
@@ -529,10 +533,10 @@ export function CvReviewStartForm({
             onChange={(e) => setEmail(e.target.value)}
             placeholder="maya@example.com"
             autoComplete="email"
-            className="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none"
+            className="w-full rounded-xl px-3.5 py-3.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#4082A1]"
             style={{
               background: COLORS.panel,
-              border: `1.5px solid ${COLORS.line}`,
+              border: `1.5px solid ${COLORS.field}`,
               color: COLORS.ink,
             }}
           />
@@ -550,10 +554,10 @@ export function CvReviewStartForm({
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Moving from pub kitchens into fine dining. Does my CV show that?"
-          className="w-full rounded-xl px-3.5 py-3 text-[15px] outline-none"
+          className="w-full rounded-xl px-3.5 py-3.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-[#4082A1]"
           style={{
-            background: COLORS.panel,
-            border: `1.5px solid ${COLORS.line}`,
+            background: "#fff",
+            border: `1.5px solid ${COLORS.field}`,
             color: COLORS.ink,
           }}
         />
@@ -568,19 +572,93 @@ export function CvReviewStartForm({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 pt-1">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-xl px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-60"
-          style={{ background: COLORS.blue }}
-        >
-          {submitting ? "Sending…" : "Next"}
-        </button>
-        <span className="text-[13px]" style={{ color: COLORS.muted }}>
-          Your CV is deleted {RETENTION_DAYS_AFTER_SENT} days after your notes are sent.
-        </span>
+      <button
+        type="submit"
+        disabled={submitting}
+        className="tgs-hard-shadow cursor-pointer rounded-xl px-6 py-[18px] text-lg font-extrabold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+        style={{ background: COLORS.green }}
+      >
+        {submitting
+          ? "Sending…"
+          : STRIPE_CV_REVIEW_URL
+            ? `Continue to payment, £${CV_REVIEW_OFFER_PRICE} →`
+            : "Send my CV →"}
+      </button>
+      <p className="text-center text-sm" style={{ color: COLORS.body }}>
+        {STRIPE_CV_REVIEW_URL ? "Secure card payment with Stripe. " : ""}
+        Your CV is deleted {RETENTION_DAYS_AFTER_SENT} days after your notes are sent.
+      </p>
+        </form>
+
+        <aside className="flex flex-col gap-[18px] lg:w-[360px] lg:shrink-0">
+          <div
+            className="flex flex-col gap-4 rounded-2xl p-5 sm:p-[26px]"
+            style={{ background: COLORS.dark, color: COLORS.panel }}
+          >
+            <p className="font-ticket text-xs tracking-[0.08em] uppercase" style={{ color: COLORS.greenSoft }}>
+              Your order
+            </p>
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-xl leading-tight font-bold">Full CV and Instagram review</span>
+              <span className="whitespace-nowrap">
+                <s className="mr-2 text-base" style={{ color: COLORS.greenSoft }}>
+                  <span className="sr-only">Was </span>&pound;{CV_REVIEW_PRICE}
+                </s>
+                <span className="text-3xl font-extrabold" style={{ color: COLORS.gold }}>
+                  &pound;{CV_REVIEW_OFFER_PRICE}
+                </span>
+              </span>
+            </div>
+            <ul
+              className="flex flex-col gap-2 pt-4 text-[15px]"
+              style={{ borderTop: "1.5px dashed #6F8554", color: COLORS.greenSoft }}
+            >
+              {[
+                "Line-by-line CV notes",
+                "How to sell your skills and experience",
+                "Fixes for length, layout and wording",
+                "Instagram and bio review, if you have one",
+                "Jobs on the board that fit you",
+              ].map((item) => (
+                <li key={item}>
+                  <span aria-hidden="true">✓ </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <CvProof ring={COLORS.dark} strong={COLORS.panel} body={COLORS.greenSoft} />
+            <p className="text-sm" style={{ color: COLORS.greenSoft }}>
+              One payment. No subscription.
+            </p>
+          </div>
+
+          <div
+            className="flex flex-col gap-3.5 rounded-2xl p-5 sm:p-6"
+            style={{ background: COLORS.panel, border: `1.5px solid ${COLORS.ink}` }}
+          >
+            <p className="text-lg font-bold" style={{ color: COLORS.ink }}>
+              What happens next
+            </p>
+            <ol className="flex flex-col gap-3 text-[15px] leading-snug" style={{ color: COLORS.body }}>
+              {[
+                `You pay £${CV_REVIEW_OFFER_PRICE} by card on the next screen.`,
+                "Kate reads your CV and Instagram herself.",
+                "Your notes arrive as a PDF by email within 4–6 days.",
+              ].map((item, index) => (
+                <li key={item} className="flex gap-3">
+                  <span className="font-ticket" style={{ color: COLORS.green }}>
+                    0{index + 1}
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="font-hand text-[26px] leading-tight" style={{ color: "#B8432F" }}>
+              Looking forward to reading it. Kate x
+            </p>
+          </div>
+        </aside>
       </div>
-    </form>
+    </div>
   );
 }
