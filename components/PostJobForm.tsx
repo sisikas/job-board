@@ -50,9 +50,11 @@ export function PostJobForm() {
         setStatus("error");
         return;
       }
+      const body = (await res.json().catch(() => ({}))) as { id?: string };
       const url = new URL(STRIPE_PAYMENT_URL);
       const email = value("email");
       if (email) url.searchParams.set("prefilled_email", email);
+      if (body.id) url.searchParams.set("client_reference_id", body.id);
       window.location.assign(url.toString());
     } catch {
       setStatus("error");

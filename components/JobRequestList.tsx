@@ -173,7 +173,11 @@ export function JobRequestList({ requests }: { requests: JobRequest[] }) {
       ) : (
         <ul className="space-y-4">
           {visible.map((request) => (
-            <li key={request.id} className="rounded-xl border border-neutral-200 bg-white px-4 py-4">
+            <li
+              key={request.id}
+              id={`request-${request.id}`}
+              className="scroll-mt-6 rounded-xl border border-neutral-200 bg-white px-4 py-4 target:ring-2 target:ring-[#e9c27a]"
+            >
               <p className="text-right text-sm text-neutral-500">
                 <LocalTime iso={request.createdAt} />
               </p>

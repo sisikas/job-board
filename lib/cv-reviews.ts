@@ -751,6 +751,43 @@ export async function setReviewNudgeSent(id: string, sent: boolean): Promise<Rev
   return getReview(id);
 }
 
+export type RecentFullReview = {
+  id: string;
+  name: string;
+  email: string;
+  roleWanted: string;
+  createdAt: string;
+  paidAt: string | null;
+};
+
+/** Full reviews paid, or sent in, since a moment. Read only, for the admin payments bell. */
+export async function listRecentFullReviews(since: Date): Promise<RecentFullReview[]> {
+  await ensureReviewTables();
+  const rows = await getSql()<
+    {
+      id: string;
+      name: string;
+      email: string;
+      role_wanted: string;
+      created_at: Date | string;
+      paid_at: Date | string | null;
+    }[]
+  >`
+    SELECT id, name, email, role_wanted, created_at, paid_at
+    FROM reviews
+    WHERE tier = 'full'
+      AND (paid_at >= ${since} OR (paid_at IS NULL AND created_at >= ${since}))
+  `;
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    roleWanted: row.role_wanted,
+    createdAt: stamp(row.created_at),
+    paidAt: optionalStamp(row.paid_at),
+  }));
+}
+
 /** Records that Stripe has received the £25 for this full review. */
 export async function markReviewPaid(id: string, paidAt: Date = new Date()): Promise<boolean> {
   if (!isValidUuid(id)) return false;

@@ -25,7 +25,7 @@ export function stripeSyncNote(reason?: StripeSyncReason): string {
   return "Stripe didn't answer, so paid and unpaid reviews can't be split yet.";
 }
 
-type PaidSession = {
+export type PaidSession = {
   id: string;
   client_reference_id: string | null;
   payment_status: string;
@@ -36,12 +36,65 @@ type PaidSession = {
   customer_email?: string | null;
 };
 
-function sessionEmail(session: PaidSession): string {
+export function sessionEmail(session: PaidSession): string {
   return session.customer_details?.email || session.customer_email || "";
 }
 
 function isCvReviewCharge(session: PaidSession): boolean {
   return CV_REVIEW_PENCE.includes(session.amount_total ?? -1) && (session.currency || "gbp").toLowerCase() === "gbp";
+}
+
+function liveStripeKey(): { key: string } | { reason: StripeSyncReason } {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) return { reason: "missing" };
+  if (key.startsWith("rk_test_") || key.startsWith("sk_test_")) return { reason: "test_key" };
+  return { key };
+}
+
+export type RecentPaidSessions =
+  | { ok: true; sessions: PaidSession[] }
+  | { ok: false; reason: StripeSyncReason; sessions: PaidSession[] };
+
+const RECENT_CACHE_MS = 60 * 1000;
+let recentCache: { at: number; since: number; result: RecentPaidSessions } | undefined;
+
+/** Paid checkouts since a moment, read only. Cached for a minute because the admin bell polls it. */
+export async function recentPaidSessions(since: Date): Promise<RecentPaidSessions> {
+  const live = liveStripeKey();
+  if ("reason" in live) return { ok: false, reason: live.reason, sessions: [] };
+  const sinceSec = Math.floor(since.getTime() / 1000);
+  if (recentCache && Date.now() - recentCache.at < RECENT_CACHE_MS && recentCache.since <= sinceSec) {
+    return recentCache.result;
+  }
+
+  try {
+    const sessions: PaidSession[] = [];
+    let startingAfter = "";
+    for (let page = 0; page < 3; page += 1) {
+      const params = new URLSearchParams({ limit: "100", status: "complete", "created[gte]": String(sinceSec) });
+      if (startingAfter) params.set("starting_after", startingAfter);
+      const res = await fetch(`${SESSION_URL}?${params}`, {
+        headers: { Authorization: `Bearer ${live.key}` },
+        cache: "no-store",
+      });
+      if (res.status === 401 || res.status === 403) return { ok: false, reason: "denied", sessions: [] };
+      if (!res.ok) return { ok: false, reason: "error", sessions: [] };
+      const body = (await res.json()) as { data?: PaidSession[]; has_more?: boolean };
+      const pageSessions = body.data ?? [];
+      sessions.push(...pageSessions);
+      if (!body.has_more || pageSessions.length === 0) break;
+      startingAfter = pageSessions[pageSessions.length - 1]?.id ?? "";
+      if (!startingAfter) break;
+    }
+    const result: RecentPaidSessions = {
+      ok: true,
+      sessions: sessions.filter((session) => session.payment_status === "paid"),
+    };
+    recentCache = { at: Date.now(), since: sinceSec, result };
+    return result;
+  } catch {
+    return { ok: false, reason: "error", sessions: [] };
+  }
 }
 
 /**
@@ -50,11 +103,9 @@ function isCvReviewCharge(session: PaidSession): boolean {
  * the review they had just submitted.
  */
 export async function syncPaidCvReviews(): Promise<{ ok: boolean; reason?: StripeSyncReason }> {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return { ok: false, reason: "missing" };
-  if (key.startsWith("rk_test_") || key.startsWith("sk_test_")) {
-    return { ok: false, reason: "test_key" };
-  }
+  const live = liveStripeKey();
+  if ("reason" in live) return { ok: false, reason: live.reason };
+  const { key } = live;
   const now = Date.now();
   if (now - lastSyncMs < 10 * 60 * 1000) return { ok: lastSyncOk };
 

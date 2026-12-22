@@ -175,6 +175,18 @@ export async function updateJobRequestNotes(id: string, notes: string): Promise<
   return rows.length > 0;
 }
 
+export async function listJobRequestsSince(since: Date): Promise<JobRequest[]> {
+  await ensureTable();
+  const sql = getSql();
+  const rows = await sql<JobRequestRow[]>`
+    SELECT id, email, business, role, city, pay, description, about, apply, notes, created_at
+    FROM job_requests
+    WHERE created_at >= ${since}
+    ORDER BY created_at DESC
+  `;
+  return rows.map(rowToRequest);
+}
+
 export async function listJobRequests(): Promise<JobRequest[]> {
   await ensureTable();
   const sql = getSql();

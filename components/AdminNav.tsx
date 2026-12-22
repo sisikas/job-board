@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { PaymentsBell } from "@/components/PaymentsBell";
 
 const ITEMS = [
   { href: "/admin/analytics", id: "analytics", label: "Analytics" },
@@ -172,7 +173,8 @@ export function AdminNav() {
         (collapsed ? "w-16" : "w-56")
       }
     >
-      <div className="relative h-14 shrink-0">
+      <div className={"relative flex h-14 shrink-0 items-center " + (collapsed ? "justify-center" : "px-3")}>
+        <PaymentsBell />
         <button
           type="button"
           onClick={toggle}

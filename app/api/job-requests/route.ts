@@ -9,8 +9,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Check the form and try again." }, { status: 400 });
   }
 
+  let id: string;
   try {
-    await createJobRequest(input);
+    ({ id } = await createJobRequest(input));
   } catch {
     return NextResponse.json({ error: "That didn't send. Try again." }, { status: 500 });
   }
@@ -21,5 +22,5 @@ export async function POST(req: Request) {
     console.error("Ad request notification failed", error);
   }
 
-  return NextResponse.json({ ok: true }, { status: 201 });
+  return NextResponse.json({ ok: true, id }, { status: 201 });
 }
