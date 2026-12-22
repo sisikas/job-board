@@ -245,6 +245,16 @@ export const CV_REVIEW_PRICE = 25;
 export const CV_REVIEW_OFFER_PRICE = 10;
 export const CV_REVIEW_OFFER_NOTE = "Offer expires in 10 days";
 
+/** Visitors from these countries pay the regional price, through STRIPE_CV_REVIEW_REGIONAL_URL. */
+export const CV_REVIEW_REGIONAL_COUNTRIES = ["IN", "BD", "KE"] as const;
+/** USD. Its price is set on the regional Stripe payment link and must match this. */
+export const CV_REVIEW_REGIONAL_PRICE_USD = 90;
+
+export function isCvReviewRegionalCountry(country: string | null | undefined): boolean {
+  const code = (country ?? "").trim().toUpperCase();
+  return (CV_REVIEW_REGIONAL_COUNTRIES as readonly string[]).includes(code);
+}
+
 export const DEFAULT_CLOSING = {
   heading: "Find your next kitchen",
   body: "Browse the latest chef jobs on The Good Sort.",

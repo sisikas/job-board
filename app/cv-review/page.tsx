@@ -8,7 +8,9 @@ import {
   CV_REVIEW_PRICE,
   CV_REVIEWS_THIS_MONTH,
   CV_REVIEW_OFFER_NOTE,
+  CV_REVIEW_REGIONAL_PRICE_USD,
 } from "@/lib/cv-review-shared";
+import { cvReviewPricing } from "@/lib/cv-review-pricing";
 import { hasSessionCookie } from "@/lib/users";
 
 export const metadata: Metadata = {
@@ -36,9 +38,14 @@ const COLORS = {
   red: "#B8432F",
 } as const;
 
-export default async function CvReviewLandingPage() {
+export default async function CvReviewLandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ country?: string | string[] }>;
+}) {
   const signedIn = await hasSessionCookie();
-  const price = CV_REVIEW_OFFER_PRICE;
+  const { regional } = await cvReviewPricing((await searchParams).country);
+  const price = regional ? `$${CV_REVIEW_REGIONAL_PRICE_USD}` : `£${CV_REVIEW_OFFER_PRICE}`;
   const percentOff = Math.round(((CV_REVIEW_PRICE - CV_REVIEW_OFFER_PRICE) / CV_REVIEW_PRICE) * 100);
   return (
     <div
@@ -129,23 +136,25 @@ export default async function CvReviewLandingPage() {
                 boxShadow: `0 0 0 3px ${COLORS.dark}, 0 14px 30px rgba(37, 53, 19, 0.18)`,
               }}
             >
-              <div className="px-3 pt-3.5 pb-3 text-center" style={{ background: COLORS.dark }}>
-                <div
-                  className="text-[44px] leading-none font-extrabold tracking-[-0.03em]"
-                  style={{ color: COLORS.gold }}
-                >
-                  {percentOff}% OFF
+              {!regional && (
+                <div className="px-3 pt-3.5 pb-3 text-center" style={{ background: COLORS.dark }}>
+                  <div
+                    className="text-[44px] leading-none font-extrabold tracking-[-0.03em]"
+                    style={{ color: COLORS.gold }}
+                  >
+                    {percentOff}% OFF
+                  </div>
+                  <div className="mt-1 text-[13px] font-bold tracking-[0.08em]" style={{ color: "#FAF3E4" }}>
+                    <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
+                      ★
+                    </span>
+                    LIMITED TIME ONLY
+                    <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
+                      ★
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-1 text-[13px] font-bold tracking-[0.08em]" style={{ color: "#FAF3E4" }}>
-                  <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
-                    ★
-                  </span>
-                  LIMITED TIME ONLY
-                  <span className="mx-1.5" style={{ color: COLORS.gold }} aria-hidden="true">
-                    ★
-                  </span>
-                </div>
-              </div>
+              )}
               <div
                 className="flex items-center justify-center gap-3 px-5 py-3.5"
                 style={{ background: COLORS.greenSoft, borderBottom: "1.5px solid #CFDDB8" }}
@@ -183,19 +192,22 @@ export default async function CvReviewLandingPage() {
                   Full CV &amp; Instagram review
                 </span>
                 <div className="flex items-center gap-4">
-                  <span className="relative text-[34px] font-bold" style={{ color: COLORS.muted }}>
-                    <span className="sr-only">Was </span>&pound;{CV_REVIEW_PRICE}
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1/2 -right-1.5 -left-1.5 h-1 -rotate-[14deg] rounded-sm"
-                      style={{ background: COLORS.red }}
-                    />
-                  </span>
+                  {!regional && (
+                    <span className="relative text-[34px] font-bold" style={{ color: COLORS.muted }}>
+                      <span className="sr-only">Was </span>&pound;{CV_REVIEW_PRICE}
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1/2 -right-1.5 -left-1.5 h-1 -rotate-[14deg] rounded-sm"
+                        style={{ background: COLORS.red }}
+                      />
+                    </span>
+                  )}
                   <span
                     className="text-[76px] leading-[0.9] font-extrabold tracking-[-0.04em]"
                     style={{ color: COLORS.green }}
                   >
-                    <span className="sr-only">Now </span>&pound;{price}
+                    {!regional && <span className="sr-only">Now </span>}
+                    {price}
                   </span>
                 </div>
                 <ul className="mt-1 grid gap-1.5 text-left text-sm" style={{ color: COLORS.body }}>
@@ -221,11 +233,13 @@ export default async function CvReviewLandingPage() {
                   className="block w-full rounded-full px-6 py-3.5 text-[15px] font-extrabold text-white transition-opacity hover:opacity-90"
                   style={{ background: COLORS.green }}
                 >
-                  Claim my &pound;{price} review &rarr;
+                  Claim my {price} review &rarr;
                 </CvReviewChoiceLink>
-                <span className="text-xs font-semibold" style={{ color: COLORS.muted }}>
-                  {CV_REVIEW_OFFER_NOTE}
-                </span>
+                {!regional && (
+                  <span className="text-xs font-semibold" style={{ color: COLORS.muted }}>
+                    {CV_REVIEW_OFFER_NOTE}
+                  </span>
+                )}
               </div>
             </div>
           </section>

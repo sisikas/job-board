@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/users";
+import { visitorCountry } from "@/lib/cv-review-pricing";
 import {
   allowedCvFile,
+  archiveReview,
   cleanInstagramHandle,
   createReview,
   CV_MAX_BYTES,
+  isCvReviewRegionalCountry,
   isValidEmail,
   parseReviewTier,
 } from "@/lib/cv-reviews";
@@ -114,6 +117,10 @@ export async function POST(req: NextRequest) {
       cvBytes,
       userId: user?.id ?? null,
     });
+    // Unpaid regional reviews wait in the Archive; recording the payment brings them back.
+    if (tier === "full" && isCvReviewRegionalCountry(await visitorCountry())) {
+      await archiveReview(review.id).catch((err) => console.error("Failed to archive regional CV review", err));
+    }
     return NextResponse.json({ ok: true, id: review.id }, { status: 201 });
   } catch (err) {
     console.error("Failed to create CV review request", err);

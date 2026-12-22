@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { InstagramLink } from "@/components/InstagramLink";
 import { CvReviewStartForm } from "@/components/CvReviewStartForm";
+import { cvReviewPricing } from "@/lib/cv-review-pricing";
 import { getCurrentUser } from "@/lib/users";
 
 export const metadata: Metadata = {
@@ -14,10 +15,11 @@ export const metadata: Metadata = {
 export default async function CvReviewStartPage({
   searchParams,
 }: {
-  searchParams: Promise<{ email?: string; paid?: string }>;
+  searchParams: Promise<{ email?: string; paid?: string; country?: string | string[] }>;
 }) {
-  const { email, paid } = await searchParams;
+  const { email, paid, country } = await searchParams;
   const user = await getCurrentUser();
+  const pricing = await cvReviewPricing(country);
   const fromQuery = typeof email === "string" ? email.trim() : "";
   const initialEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromQuery) ? fromQuery : user?.email ?? "";
 
@@ -31,6 +33,8 @@ export default async function CvReviewStartPage({
             initialEmail={initialEmail}
             initialPaid={paid === "1"}
             signedIn={Boolean(user)}
+            regional={pricing.regional}
+            paymentUrl={pricing.paymentUrl}
           />
         </div>
       </main>

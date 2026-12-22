@@ -1,9 +1,10 @@
-import { CV_REVIEW_OFFER_PRICE, CV_REVIEW_PRICE } from "@/lib/cv-review-shared";
 import { listRecentFullReviews } from "@/lib/cv-reviews";
 import { listJobRequestsSince } from "@/lib/job-requests";
 import {
+  isCvReviewCharge,
   recentPaidSessions,
   sessionEmail,
+  sessionPrice,
   stripeSyncNote,
   type PaidSession,
 } from "@/lib/stripe-payments";
@@ -12,8 +13,6 @@ export const NOTIFICATIONS_SEEN_COOKIE = "tgs-admin-payments-seen";
 
 const WINDOW_DAYS = 30;
 const MAX_ITEMS = 30;
-/** Full price and offer price, each also with the 20% TASTY20 code. */
-const CV_PENCE = [CV_REVIEW_PRICE, CV_REVIEW_OFFER_PRICE].flatMap((pounds) => [pounds * 100, pounds * 80]);
 
 export type PaymentNotification = {
   id: string;
@@ -31,18 +30,16 @@ export type PaymentNotifications = {
 };
 
 function formatAmount(session: PaidSession | undefined): string | null {
-  if (!session || session.amount_total == null) return null;
-  const whole = session.amount_total % 100 === 0;
+  if (!session) return null;
+  const { amount, currency } = sessionPrice(session);
+  if (amount == null) return null;
+  const whole = amount % 100 === 0;
   return new Intl.NumberFormat("en-GB", {
     style: "currency",
-    currency: (session.currency || "gbp").toUpperCase(),
+    currency: currency.toUpperCase(),
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: whole ? 0 : 2,
-  }).format(session.amount_total / 100);
-}
-
-function isCvAmount(session: PaidSession): boolean {
-  return (session.currency || "gbp").toLowerCase() === "gbp" && CV_PENCE.includes(session.amount_total ?? -1);
+  }).format(amount / 100);
 }
 
 /**
@@ -76,7 +73,7 @@ export async function listPaymentNotifications(): Promise<PaymentNotifications> 
       sessions.find(
         (s) =>
           s.created === paidSec &&
-          isCvAmount(s) &&
+          isCvReviewCharge(s) &&
           sessionEmail(s).toLowerCase() === review.email.toLowerCase()
       );
     items.push({
@@ -97,7 +94,7 @@ export async function listPaymentNotifications(): Promise<PaymentNotifications> 
     let requestId: string | undefined;
     if (reference) {
       if (requestIds.has(reference)) requestId = reference;
-    } else if (!isCvAmount(session)) {
+    } else if (!isCvReviewCharge(session)) {
       const email = sessionEmail(session).toLowerCase();
       requestId = requests.find(
         (request) =>

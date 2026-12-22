@@ -10,6 +10,7 @@ import {
   RETENTION_DAYS_AFTER_SENT,
   CV_REVIEW_OFFER_PRICE,
   CV_REVIEW_PRICE,
+  CV_REVIEW_REGIONAL_PRICE_USD,
   ROLE_CHIPS,
   STRIPE_CV_REVIEW_URL,
 } from "@/lib/cv-review-shared";
@@ -40,10 +41,14 @@ export function CvReviewStartForm({
   initialEmail = "",
   initialPaid = false,
   signedIn = false,
+  regional = false,
+  paymentUrl = STRIPE_CV_REVIEW_URL,
 }: {
   initialEmail?: string;
   initialPaid?: boolean;
   signedIn?: boolean;
+  regional?: boolean;
+  paymentUrl?: string;
 }) {
   const [name, setName] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -145,8 +150,8 @@ export function CvReviewStartForm({
 
       trackCvReviewSubmit(signedIn);
 
-      if (STRIPE_CV_REVIEW_URL) {
-        const url = new URL(STRIPE_CV_REVIEW_URL);
+      if (paymentUrl) {
+        const url = new URL(paymentUrl);
         url.searchParams.set("prefilled_email", email.trim());
         if (body.id) url.searchParams.set("client_reference_id", body.id);
         window.location.assign(url.toString());
@@ -266,10 +271,16 @@ export function CvReviewStartForm({
           style={{ background: COLORS.page, color: COLORS.ink }}
         >
           Full review
-          <s className="font-semibold" style={{ color: COLORS.muted }}>
-            &pound;{CV_REVIEW_PRICE}
-          </s>
-          <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_OFFER_PRICE}</span>
+          {regional ? (
+            <span style={{ color: COLORS.green }}>${CV_REVIEW_REGIONAL_PRICE_USD}</span>
+          ) : (
+            <>
+              <s className="font-semibold" style={{ color: COLORS.muted }}>
+                &pound;{CV_REVIEW_PRICE}
+              </s>
+              <span style={{ color: COLORS.green }}>&pound;{CV_REVIEW_OFFER_PRICE}</span>
+            </>
+          )}
         </div>
       </div>
 

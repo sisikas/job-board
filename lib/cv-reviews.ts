@@ -788,13 +788,14 @@ export async function listRecentFullReviews(since: Date): Promise<RecentFullRevi
   }));
 }
 
-/** Records that Stripe has received the £25 for this full review. */
+/** Records that Stripe has received the payment for this full review, and takes it out of the Archive. */
 export async function markReviewPaid(id: string, paidAt: Date = new Date()): Promise<boolean> {
   if (!isValidUuid(id)) return false;
   await ensureReviewTables();
   const rows = await getSql()<{ id: string }[]>`
     UPDATE reviews
-    SET paid_at = ${paidAt}
+    SET paid_at = ${paidAt},
+        archived_at = NULL
     WHERE id = ${id}
       AND tier = 'full'
       AND paid_at IS NULL
@@ -813,7 +814,8 @@ export async function markReviewPaidByEmail(email: string, paidAt: Date): Promis
   await ensureReviewTables();
   const rows = await getSql()<{ id: string }[]>`
     UPDATE reviews
-    SET paid_at = ${paidAt}
+    SET paid_at = ${paidAt},
+        archived_at = NULL
     WHERE id = (
       SELECT id
       FROM reviews

@@ -1,9 +1,13 @@
 import crypto from "crypto";
-import { CV_REVIEW_OFFER_PRICE, CV_REVIEW_PRICE } from "@/lib/cv-review-shared";
+import { CV_REVIEW_OFFER_PRICE, CV_REVIEW_PRICE, CV_REVIEW_REGIONAL_PRICE_USD } from "@/lib/cv-review-shared";
 import { markReviewPaid, markReviewPaidByEmail } from "@/lib/cv-reviews";
 
 const SESSION_URL = "https://api.stripe.com/v1/checkout/sessions";
-const CV_REVIEW_PENCE = [CV_REVIEW_PRICE * 100, CV_REVIEW_OFFER_PRICE * 100];
+/** Minor units by currency. The pound prices also with the 20% TASTY20 code; the regional link takes no codes. */
+const CV_REVIEW_CHARGES: Record<string, number[]> = {
+  gbp: [CV_REVIEW_PRICE, CV_REVIEW_OFFER_PRICE].flatMap((pounds) => [pounds * 100, pounds * 80]),
+  usd: [CV_REVIEW_REGIONAL_PRICE_USD * 100],
+};
 
 let lastSyncMs = 0;
 let lastSyncOk = false;
@@ -34,14 +38,29 @@ export type PaidSession = {
   created: number;
   customer_details?: { email?: string | null } | null;
   customer_email?: string | null;
+  currency_conversion?: { amount_total?: number | null; source_currency?: string | null } | null;
 };
 
 export function sessionEmail(session: PaidSession): string {
   return session.customer_details?.email || session.customer_email || "";
 }
 
-function isCvReviewCharge(session: PaidSession): boolean {
-  return CV_REVIEW_PENCE.includes(session.amount_total ?? -1) && (session.currency || "gbp").toLowerCase() === "gbp";
+/**
+ * The amount in the payment link's own currency. With Stripe's Adaptive Pricing
+ * the customer pays in their local currency, and the link price sits in
+ * `currency_conversion`.
+ */
+export function sessionPrice(session: PaidSession): { amount: number | null; currency: string } {
+  const conversion = session.currency_conversion;
+  if (conversion?.source_currency && conversion.amount_total != null) {
+    return { amount: conversion.amount_total, currency: conversion.source_currency.toLowerCase() };
+  }
+  return { amount: session.amount_total, currency: (session.currency || "gbp").toLowerCase() };
+}
+
+export function isCvReviewCharge(session: PaidSession): boolean {
+  const { amount, currency } = sessionPrice(session);
+  return (CV_REVIEW_CHARGES[currency] ?? []).includes(amount ?? -1);
 }
 
 function liveStripeKey(): { key: string } | { reason: StripeSyncReason } {
@@ -98,7 +117,7 @@ export async function recentPaidSessions(since: Date): Promise<RecentPaidSession
 }
 
 /**
- * Asks Stripe which £25 or £10 checkouts were paid, and marks those CV reviews.
+ * Asks Stripe which CV review checkouts were paid, and marks those CV reviews.
  * A review id on the payment wins. Otherwise the payer email is matched to
  * the review they had just submitted.
  */
@@ -177,7 +196,7 @@ export function verifyStripeWebhook(payload: string, header: string | null): boo
   });
 }
 
-/** Review id when this Stripe event is a completed £25 payment. */
+/** Review id when this Stripe event is a completed CV review payment. */
 export function paidReviewIdFromEvent(event: unknown): string | null {
   if (!event || typeof event !== "object") return null;
   const record = event as {
